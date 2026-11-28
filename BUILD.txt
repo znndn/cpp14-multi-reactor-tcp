@@ -1,0 +1,34 @@
+文件清单（相对于 cpp14-tcp-qt-client）
+
+BUILD.txt
+CMakeLists.txt
+src/main.cpp
+src/ui/MainWindow.h
+src/ui/MainWindow.cpp
+src/utils/HexCodec.h
+src/utils/HexCodec.cpp
+src/protocol/ProtocolCodec.h
+src/protocol/ProtocolCodec.cpp
+src/network/TcpSession.h
+src/network/TcpSession.cpp
+src/benchmark/BenchmarkWorker.h
+src/benchmark/BenchmarkWorker.cpp
+server_ext/protocol_server.cpp
+
+Windows 客户端（在工程根目录打开 PowerShell）
+
+$qt = 'C:\Qt\6.12.1\mingw_64'
+$toolsDir = 'C:\Qt\Tools'
+$env:Path = "$qt\bin;$toolsDir\mingw1510_64\bin;$toolsDir\CMake_64\bin;$toolsDir\Ninja;$env:Path"
+cmake -S . -B build -G Ninja "-DCMAKE_PREFIX_PATH=$qt" "-DCMAKE_CXX_COMPILER=g++.exe" -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+.\build\cpp14-tcp-qt-client.exe
+
+Linux 服务端（在工程根目录执行，server 指向已有的 znndn/cpp14-multi-reactor-tcp 源码）
+
+server=../cpp14-multi-reactor-tcp
+mkdir -p build-linux
+g++ -std=c++14 -O2 -pthread -I"$server/include" server_ext/protocol_server.cpp "$server"/src/*.cc -o build-linux/protocol-server
+./build-linux/protocol-server
+# 默认监听 127.0.0.1:8080。跨主机调试时可指定 Linux 主机的本地 IPv4 地址，例如
+# ./build-linux/protocol-server 192.168.1.10

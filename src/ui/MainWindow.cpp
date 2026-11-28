@@ -1,0 +1,213 @@
+#include "ui/MainWindow.h"
+
+#include "benchmark/BenchmarkWorker.h"
+#include "protocol/ProtocolCodec.h"
+#include "utils/HexCodec.h"
+
+#include <QCheckBox>
+#include <QComboBox>
+#include <QDateTime>
+#include <QGroupBox>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QLineEdit>
+#include <QPlainTextEdit>
+#include <QPushButton>
+#include <QSpinBox>
+#include <QVBoxLayout>
+
+#include <limits>
+
+MainWindow::MainWindow(QWidget *parent)
+    : QMainWindow(parent)
+{
+    setWindowTitle(tr("TCP 调试与并发压测客户端"));
+    auto *central = new QWidget(this);
+    setCentralWidget(central);
+    auto *layout = new QVBoxLayout(central);
+    layout->addWidget(createConnectionGroup());
+    layout->addWidget(createTransferGroup());
+    layout->addWidget(createBenchmarkGroup());
+    layout->addWidget(createLogGroup(), 1);
+
+    updateConnectionUi(TcpSession::State::Disconnected);
+    setBenchmarkRunning(false);
+    updateBenchmarkStats({});
+    setupConnections();
+    resize(860, 620);
+}
+
+QGroupBox *MainWindow::createConnectionGroup()
+{
+    auto *group = new QGroupBox(tr("连接"));
+    auto *row = new QHBoxLayout(group);
+    hostInput_ = new QLineEdit(QStringLiteral("127.0.0.1"), group);
+    portInput_ = new QSpinBox(group);
+    portInput_->setRange(1, 65535);
+    portInput_->setValue(8080);
+    connectButton_ = new QPushButton(tr("连接"), group);
+    disconnectButton_ = new QPushButton(tr("断开"), group);
+    connectionStatus_ = new QLabel(group);
+
+    row->addWidget(new QLabel(tr("IP"), group));
+    row->addWidget(hostInput_, 1);
+    row->addWidget(new QLabel(tr("端口"), group));
+    row->addWidget(portInput_);
+    row->addSpacing(8);
+    row->addWidget(connectButton_);
+    row->addWidget(disconnectButton_);
+    row->addSpacing(8);
+    row->addWidget(new QLabel(tr("状态"), group));
+    row->addWidget(connectionStatus_);
+    return group;
+}
+
+QGroupBox *MainWindow::createTransferGroup()
+{
+    auto *group = new QGroupBox(tr("收发"));
+    auto *layout = new QVBoxLayout(group);
+    auto *options = new QHBoxLayout;
+    modeBox_ = new QComboBox(group);
+    modeBox_->addItem(tr("Raw 原始字节流"), static_cast<int>(ProtocolCodec::Mode::Raw));
+    modeBox_->addItem(tr("Frame 自定义协议帧"), static_cast<int>(ProtocolCodec::Mode::Frame));
+    commandBox_ = new QComboBox(group);
+    commandBox_->addItem(QStringLiteral("Echo"), static_cast<int>(ProtocolCodec::Command::Echo));
+    commandBox_->addItem(QStringLiteral("Ping"), static_cast<int>(ProtocolCodec::Command::Ping));
+    commandBox_->addItem(QStringLiteral("Stats"), static_cast<int>(ProtocolCodec::Command::Stats));
+    commandBox_->setToolTip(tr("命令字用于 Frame 模式"));
+    hexBox_ = new QCheckBox(tr("HEX"), group);
+
+    options->addWidget(new QLabel(tr("协议模式"), group));
+    options->addWidget(modeBox_);
+    options->addSpacing(8);
+    options->addWidget(new QLabel(tr("命令字"), group));
+    options->addWidget(commandBox_);
+    options->addWidget(hexBox_);
+    options->addStretch();
+    layout->addLayout(options);
+
+    auto *entry = new QHBoxLayout;
+    sendInput_ = new QPlainTextEdit(group);
+    sendInput_->setAccessibleName(tr("发送内容"));
+    sendInput_->setPlaceholderText(tr("输入要发送的文本或 HEX 字节"));
+    sendInput_->setTabChangesFocus(true);
+    sendInput_->setMaximumHeight(84);
+    sendButton_ = new QPushButton(tr("发送"), group);
+    entry->addWidget(sendInput_, 1);
+    entry->addWidget(sendButton_, 0, Qt::AlignBottom);
+    layout->addLayout(entry);
+    return group;
+}
+
+QGroupBox *MainWindow::createBenchmarkGroup()
+{
+    auto *group = new QGroupBox(tr("并发压测"));
+    auto *layout = new QVBoxLayout(group);
+    auto *inputs = new QHBoxLayout;
+    const BenchmarkConfig defaults;
+    connectionCount_ = new QSpinBox(group);
+    connectionCount_->setRange(1, std::numeric_limits<int>::max());
+    connectionCount_->setValue(defaults.connectionCount);
+    roundsPerConnection_ = new QSpinBox(group);
+    roundsPerConnection_->setRange(1, std::numeric_limits<int>::max());
+    roundsPerConnection_->setValue(defaults.roundsPerConnection);
+    payloadSize_ = new QSpinBox(group);
+    payloadSize_->setRange(0, static_cast<int>(ProtocolCodec::kMaxPayloadBytes));
+    payloadSize_->setValue(defaults.payloadBytes);
+    startButton_ = new QPushButton(tr("开始压测"), group);
+    stopButton_ = new QPushButton(tr("停止压测"), group);
+
+    inputs->addWidget(new QLabel(tr("并发连接数"), group));
+    inputs->addWidget(connectionCount_);
+    inputs->addWidget(new QLabel(tr("单连接轮数"), group));
+    inputs->addWidget(roundsPerConnection_);
+    inputs->addWidget(new QLabel(tr("载荷大小（字节）"), group));
+    inputs->addWidget(payloadSize_);
+    inputs->addStretch();
+    inputs->addWidget(startButton_);
+    inputs->addWidget(stopButton_);
+    layout->addLayout(inputs);
+
+    auto *results = new QHBoxLayout;
+    successLabel_ = new QLabel(group);
+    failureLabel_ = new QLabel(group);
+    qpsLabel_ = new QLabel(group);
+    rttLabel_ = new QLabel(group);
+    results->addWidget(successLabel_, 1);
+    results->addWidget(failureLabel_, 1);
+    results->addWidget(qpsLabel_, 1);
+    results->addWidget(rttLabel_, 1);
+    layout->addLayout(results);
+    return group;
+}
+
+QGroupBox *MainWindow::createLogGroup()
+{
+    auto *group = new QGroupBox(tr("日志"));
+    auto *layout = new QVBoxLayout(group);
+    logView_ = new QPlainTextEdit(group);
+    logView_->setAccessibleName(tr("收发日志"));
+    logView_->setReadOnly(true);
+    logView_->setMaximumBlockCount(2000);
+    clearLogButton_ = new QPushButton(tr("清空日志"), group);
+    layout->addWidget(logView_, 1);
+    layout->addWidget(clearLogButton_, 0, Qt::AlignRight);
+    return group;
+}
+
+void MainWindow::setupConnections()
+{
+    connect(clearLogButton_, &QPushButton::clicked, logView_, &QPlainTextEdit::clear);
+    // TODO 将连接、断开、模式选择及发送操作与 TcpSession 对接，支持文本和 HEX。
+    // TODO 根据会话通知刷新连接状态，并在日志中显示收发内容和错误。
+    // TODO 接入压测线程的开始、停止、统计和完成通知，处理窗口关闭时的收尾。
+}
+
+void MainWindow::appendLog(const QString &message)
+{
+    const QString time = HexCodec::formatTimestamp(QDateTime::currentDateTime());
+    logView_->appendPlainText(QStringLiteral("[%1] %2").arg(time, message));
+}
+
+void MainWindow::updateConnectionUi(TcpSession::State state)
+{
+    using State = TcpSession::State;
+    switch (state) {
+    case State::Disconnected:
+        connectionStatus_->setText(tr("未连接"));
+        break;
+    case State::Connecting:
+        connectionStatus_->setText(tr("连接中"));
+        break;
+    case State::Connected:
+        connectionStatus_->setText(tr("已连接"));
+        break;
+    case State::Disconnecting:
+        connectionStatus_->setText(tr("断开中"));
+        break;
+    }
+
+    const bool idle = state == State::Disconnected;
+    hostInput_->setEnabled(idle);
+    portInput_->setEnabled(idle);
+    connectButton_->setEnabled(idle);
+    disconnectButton_->setEnabled(state == State::Connecting || state == State::Connected);
+    sendButton_->setEnabled(state == State::Connected);
+}
+
+void MainWindow::setBenchmarkRunning(bool running)
+{
+    connectionCount_->setEnabled(!running);
+    roundsPerConnection_->setEnabled(!running);
+    payloadSize_->setEnabled(!running);
+    startButton_->setEnabled(!running);
+    stopButton_->setEnabled(running);
+}
+
+void MainWindow::updateBenchmarkStats(const BenchmarkStats &stats)
+{
+    successLabel_->setText(tr("成功数  %1").arg(stats.successCount));
+    failureLabel_->setText(tr("失败数  %1").arg(stats.failureCount));
+    qpsLabel_->setText(tr("QPS  %1").arg(stats.qps, 0, 'f', 2));
+    rttLabel_->setText(tr("平均 RTT  %1 ms").arg(stats.averageRttMs, 0, 'f', 2));
+}

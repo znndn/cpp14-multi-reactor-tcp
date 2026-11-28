@@ -1,0 +1,13 @@
+# ninja log v6
+2928	3063	8175845604377217	cpp14-tcp-qt-client.exe	587c561e77ce53ee
+20	641	8175845580799527	cpp14-tcp-qt-client_autogen/timestamp	fd466337d06e0ea0
+686	1897	8175845581952467	CMakeFiles/cpp14-tcp-qt-client.dir/src/network/TcpSession.cpp.obj	f26aafdf0452efd8
+20	641	8175845580799527	cpp14-tcp-qt-client_autogen/mocs_compilation.cpp	fd466337d06e0ea0
+20	641	8175845580799527	C:/AGENTS_WorkSpace/cpp14-tcp-qt-client/build/cpp14-tcp-qt-client_autogen/timestamp	fd466337d06e0ea0
+20	641	8175845580799527	C:/AGENTS_WorkSpace/cpp14-tcp-qt-client/build/cpp14-tcp-qt-client_autogen/mocs_compilation.cpp	fd466337d06e0ea0
+671	1956	8175845581770546	CMakeFiles/cpp14-tcp-qt-client.dir/src/utils/HexCodec.cpp.obj	5ed0fa241ced9dbe
+678	1545	8175845581878976	CMakeFiles/cpp14-tcp-qt-client.dir/src/protocol/ProtocolCodec.cpp.obj	ee65f99720eb5dc0
+707	1954	8175845582133982	CMakeFiles/cpp14-tcp-qt-client.dir/src/benchmark/BenchmarkWorker.cpp.obj	1de563783242299e
+654	2229	8175845581617422	CMakeFiles/cpp14-tcp-qt-client.dir/src/main.cpp.obj	82edc8e752c57d71
+647	2527	8175845581560600	CMakeFiles/cpp14-tcp-qt-client.dir/cpp14-tcp-qt-client_autogen/mocs_compilation.cpp.obj	8e6432d1afb0bd03
+660	2927	8175845581617422	CMakeFiles/cpp14-tcp-qt-client.dir/src/ui/MainWindow.cpp.obj	5ef25ee8ab4653d8
