@@ -1,4 +1,5 @@
 #include "network/TcpSession.h"
+#include "protocol/ProtocolCodec.h"
 #include <QTcpSocket>
 
 TcpSession::TcpSession(QObject *parent): QObject(parent)
@@ -83,11 +84,36 @@ void TcpSession::onDisconnected()
 void TcpSession::onReadyRead()
 {
     // TODO 接收 Raw 数据或按 Frame 协议处理接收缓冲区中的粘包、半包及非法帧。
+    QByteArray inputContent = socket_->readAll();
     if (mode_==ProtocolCodec::Mode::Raw)
     {
-
+        emit rawDataReceived(inputContent);
     }
+    // frame状态下发送接收格式：
+    // 后续长度（int）+命令类型（0x）+实际数据
+    else
+    {
+        receiveBuffer_.append(inputContent);
+        ProtocolCodec::Command cmd;
+        QByteArray payload;
+        qsizetype frameBytes;
 
+        ProtocolCodec::DecodeStatus result = ProtocolCodec::decodeFrame(
+            QByteArrayView(receiveBuffer_),
+            cmd,
+            payload,
+            frameBytes
+            );
+        if (result==ProtocolCodec::DecodeStatus::Complete)
+        {
+            receiveBuffer_.remove(0,frameBytes);
+            // TODO 实现对应的测试更新逻辑
+        }
+        else if (result==ProtocolCodec::DecodeStatus::Invalid)
+        {
+            emit
+        }
+    }
 }
 
 void TcpSession::onSocketError(QAbstractSocket::SocketError)

@@ -40,6 +40,7 @@ private slots:
     void onHeartbeatTimeout();
 
 private:
+    QByteArray receiveBuffer_;
     QTcpSocket *socket_=nullptr;
     QString ipaddr_="127.0.0.1";
     quint16 port_=8080;
