@@ -180,18 +180,49 @@ QGroupBox *MainWindow::createLogGroup()
 void MainWindow::setupConnections()
 {
     connect(clearLogButton_, &QPushButton::clicked,
-            logView_, &QPlainTextEdit::clear);
+            logView_, &QPlainTextEdit::clear);//清空日志
     // 实际使用了信号与槽机制，按照如下的格式组织：
     // connect(
     //     信号发送者,
     //     &发送者类型::信号函数,
+// (注意，这个不是真的函数，只需要用类：：成员函数的方式表示即可，不需要具体的对象。)
     //     接收者,
     //     &接收者类型::槽函数
     //     ); 这里对应的就是清空日志的按钮和日志框的清空操作。
 
-    // TODO 将连接、断开、模式选择及发送操作与 TcpSession 对接，支持文本和 HEX。
-    // TODO 根据会话通知刷新连接状态，并在日志中显示收发内容和错误。
-    // TODO 接入压测线程的开始、停止、统计和完成通知，处理窗口关闭时的收尾。
+    // 连接服务器
+    connect(connectButton_, &QPushButton::clicked, this, [this]()
+    {
+        tcpsession->connectToServer(
+            hostInput_->text().trimmed(),
+            static_cast<quint16>(portInput_->value())
+            );
+    });
+
+    // 断开连接
+    connect(disconnectButton_, &QPushButton::clicked,
+            tcpsession, &TcpSession::disconnectFromServer);
+
+    // 发送文本
+    connect(sendButton_, &QPushButton::clicked, this, [this]()
+    {
+        QByteArray bytes = sendInput_->toPlainText().toUtf8();
+
+        tcpsession->sendRaw(bytes);
+
+        appendLog(QStringLiteral("SEND: %1")
+                      .arg(QString::fromUtf8(bytes)));
+    });
+
+    // 更新连接状态
+    connect(tcpsession, &TcpSession::stateChanged,
+            this, &MainWindow::updateConnectionUi);
+
+    // 接收服务器数据
+    connect(tcpsession,&TcpSession::rawDataReceived,
+            this,&MainWindow::appendLog);
+
+
 }
 
 void MainWindow::appendLog(const QString &message)

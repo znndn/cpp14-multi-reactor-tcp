@@ -29,7 +29,7 @@ signals:
     void rawDataReceived(const QByteArray &bytes);
     void frameReceived(ProtocolCodec::Command command, const QByteArray &payload);
     void stateChanged(TcpSession::State state);
-    void errorOccurred(const int &message);
+    void errorOccurred(const QString &message);
 
 private slots:
     void onConnected();

@@ -32,9 +32,9 @@ namespace ProtocolCodec
         (QByteArrayView view, Command &cmd, QByteArray &arr, qsizetype &size)
     {
         // TODO 区分完整帧、残帧与非法帧，并遵守输出参数的约定。
-        int read_size=reinterpret_cast<int>(arr.left(4));
-        if ()
-        return DecodeStatus::NeedMoreData;
+        // int read_size=reinterpret_cast<int>(arr.left(4));
+        // if (read_size!=arr.size()-4 || )
+        // return DecodeStatus::NeedMoreData;
     }
 
 }

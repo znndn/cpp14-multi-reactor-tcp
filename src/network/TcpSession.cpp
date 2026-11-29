@@ -52,11 +52,16 @@ void TcpSession::setProtocolMode(ProtocolCodec::Mode mode)
 void TcpSession::sendRaw(const QByteArray & message)
 {
     // TODO 发送原始字节。
-    if (state_!=State::Connected) return;
+    if (state_!=State::Connected)
+    {
+        QString msg="在没建立连接时尝试sendRaw";
+        emit errorOccurred(msg);
+    }
     qint64 result=socket_->write(message);
     if (result==-1)
     {
-
+        QString msg=socket_->errorString();
+        emit errorOccurred(msg);
     }
 }
 
@@ -85,12 +90,13 @@ void TcpSession::onReadyRead()
 {
     // TODO 接收 Raw 数据或按 Frame 协议处理接收缓冲区中的粘包、半包及非法帧。
     QByteArray inputContent = socket_->readAll();
+
     if (mode_==ProtocolCodec::Mode::Raw)
     {
         emit rawDataReceived(inputContent);
     }
     // frame状态下发送接收格式：
-    // 后续长度（int）+命令类型（0x）+实际数据
+    // 后续长度（int）+命令类型（0x 1字节）+实际数据
     else
     {
         receiveBuffer_.append(inputContent);
