@@ -1,5 +1,0 @@
-C:/AGENTS_WorkSpace/cpp14-tcp-qt-client/build/CMakeFiles/cpp14-tcp-qt-client.dir
-C:/AGENTS_WorkSpace/cpp14-tcp-qt-client/build/CMakeFiles/edit_cache.dir
-C:/AGENTS_WorkSpace/cpp14-tcp-qt-client/build/CMakeFiles/rebuild_cache.dir
-C:/AGENTS_WorkSpace/cpp14-tcp-qt-client/build/CMakeFiles/cpp14-tcp-qt-client_autogen_timestamp_deps.dir
-C:/AGENTS_WorkSpace/cpp14-tcp-qt-client/build/CMakeFiles/cpp14-tcp-qt-client_autogen.dir

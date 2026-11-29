@@ -61,8 +61,6 @@ QGroupBox *MainWindow::createConnectionGroup()
     portInput_->setRange(1, 65535);
     portInput_->setValue(8080);
 
-    tcpsession->connectToServer(hostInput_->text(),portInput_->value());
-
     connectButton_ = new QPushButton(tr("连接"), group);
     disconnectButton_ = new QPushButton(tr("断开"), group);
     connectionStatus_ = new QLabel(group);

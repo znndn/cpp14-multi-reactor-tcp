@@ -41,8 +41,8 @@ private slots:
 
 private:
     QTcpSocket *socket_=nullptr;
-    QString ipaddr_;
-    quint16 port_;
-    State state_;
-    ProtocolCodec::Mode mode_;
+    QString ipaddr_="127.0.0.1";
+    quint16 port_=8080;
+    State state_=State::Disconnected;
+    ProtocolCodec::Mode mode_= ProtocolCodec::Mode::Raw;
 };

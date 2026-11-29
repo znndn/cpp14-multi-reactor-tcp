@@ -1,17 +1,40 @@
 #include "protocol/ProtocolCodec.h"
 
-namespace ProtocolCodec {
-
-QByteArray encodeFrame(Command, const QByteArray &)
+namespace ProtocolCodec
 {
-    // TODO 实现帧编码，遵守头文件中的长度和命令约定。
-    return {};
-}
 
-DecodeStatus decodeFrame(QByteArrayView, Command &, QByteArray &, qsizetype &)
-{
-    // TODO 区分完整帧、残帧与非法帧，并遵守输出参数的约定。
-    return DecodeStatus::NeedMoreData;
-}
+    QByteArray encodeFrame(Command command, const QByteArray & arr)
+    {
+        // TODO 实现帧编码，遵守头文件中的长度和命令约定。
 
-} // namespace ProtocolCodec
+        uint8_t hexcmd=0x01;
+        int length=1+arr.size();
+
+        switch (command)
+        {
+            case (Command::Echo):
+                hexcmd=0x01;
+                break;
+            case (Command::Ping):
+                hexcmd=0x02;
+                break;
+            case (Command::Stats):
+                hexcmd=0x03;
+                break;
+            default:
+                break;
+        }
+
+            return {length+hexcmd+arr};
+    }
+
+    DecodeStatus decodeFrame
+        (QByteArrayView view, Command &cmd, QByteArray &arr, qsizetype &size)
+    {
+        // TODO 区分完整帧、残帧与非法帧，并遵守输出参数的约定。
+        int read_size=reinterpret_cast<int>(arr.left(4));
+        if ()
+        return DecodeStatus::NeedMoreData;
+    }
+
+}

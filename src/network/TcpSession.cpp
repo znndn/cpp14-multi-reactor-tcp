@@ -1,7 +1,5 @@
 #include "network/TcpSession.h"
-#include <string.h>
 #include <QTcpSocket>
-#include <errno.h>
 
 TcpSession::TcpSession(QObject *parent): QObject(parent)
 {
@@ -28,7 +26,6 @@ TcpSession::TcpSession(QObject *parent): QObject(parent)
 
 void TcpSession::connectToServer(const QString &ipaddr, quint16 port)
 {
-    // TODO 发起连接并管理连接状态。
     ipaddr_=ipaddr;
     port_=port;
     state_=State::Connecting;
@@ -42,9 +39,7 @@ void TcpSession::disconnectFromServer()
     // TODO 处理主动断开和连接中的取消请求。
     state_=State::Disconnecting;
     emit stateChanged(state_);
-
-
-    // 发送完所有字节之后断开。
+    socket_->disconnectFromHost();
 }
 
 void TcpSession::setProtocolMode(ProtocolCodec::Mode mode)
@@ -68,27 +63,37 @@ void TcpSession::sendFrame(ProtocolCodec::Command, const QByteArray &)
 {
     // TODO 发送指定命令的协议帧。
 
-
 }
 
 void TcpSession::onConnected()
 {
     // TODO 处理建连成功后的状态和心跳。
+    state_=State::Connected;
+    emit stateChanged(state_);
+
 }
 
 void TcpSession::onDisconnected()
 {
     // TODO 处理断开后的状态、心跳和本次连接的数据。
+    state_=State::Disconnected;
+    emit stateChanged(state_);
 }
 
 void TcpSession::onReadyRead()
 {
     // TODO 接收 Raw 数据或按 Frame 协议处理接收缓冲区中的粘包、半包及非法帧。
+    if (mode_==ProtocolCodec::Mode::Raw)
+    {
+
+    }
+
 }
 
 void TcpSession::onSocketError(QAbstractSocket::SocketError)
 {
     // TODO 处理 QTcpSocket 的 errorOccurred 通知并报告错误。
+
 }
 
 void TcpSession::onHeartbeatTimeout()
