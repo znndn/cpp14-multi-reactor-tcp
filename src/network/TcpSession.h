@@ -6,6 +6,8 @@
 #include <QObject>
 #include <QString>
 
+class QTcpSocket;
+
 class TcpSession : public QObject
 {
     Q_OBJECT
@@ -24,10 +26,9 @@ public slots:
     void sendFrame(ProtocolCodec::Command command, const QByteArray &payload);
 
 signals:
-    void stateChanged(TcpSession::State state);
     void rawDataReceived(const QByteArray &bytes);
     void frameReceived(ProtocolCodec::Command command, const QByteArray &payload);
-    void errorOccurred(const QString &message);
+    void errorOccurred(const int &message);
 
 private slots:
     void onConnected();
@@ -35,4 +36,10 @@ private slots:
     void onReadyRead();
     void onSocketError(QAbstractSocket::SocketError error);
     void onHeartbeatTimeout();
+
+    QTcpSocket *socket=nullptr;
+    QString ipaddr_;
+    quint16 port_;
+    State state_;
+    ProtocolCodec::Mode mode_;
 };

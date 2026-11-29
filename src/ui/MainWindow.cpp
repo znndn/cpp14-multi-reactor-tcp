@@ -21,14 +21,25 @@
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
 {
+    tcpsession=new TcpSession(this);
+
     setWindowTitle(tr("TCP 调试与并发压测客户端"));
+    // tr()用于翻译成不同语言，固定的用户界面文字，通常使用 tr()
     auto *central = new QWidget(this);
     setCentralWidget(central);
+    // 创建QWidget，并作为中央工作区域的容器
     auto *layout = new QVBoxLayout(central);
+    // Layout 是 Qt 用来自动安排控件位置和尺寸的机制
+    // QVBoxLayout — 垂直布局
+    // QHBoxLayout—水平布局
+    // QGridLayout— 网格布局
     layout->addWidget(createConnectionGroup());
     layout->addWidget(createTransferGroup());
     layout->addWidget(createBenchmarkGroup());
     layout->addWidget(createLogGroup(), 1);
+    // 这里的 1 是 stretch（伸缩因子）。
+    // 它表示当窗口有额外的垂直空间时，日志区域可以获得额外空间。
+    // 其他三个区域没有指定伸缩因子，默认是 0。
 
     updateConnectionUi(TcpSession::State::Disconnected);
     setBenchmarkRunning(false);
@@ -40,11 +51,18 @@ MainWindow::MainWindow(QWidget *parent)
 QGroupBox *MainWindow::createConnectionGroup()
 {
     auto *group = new QGroupBox(tr("连接"));
+    // QGroupBox一个框，并显示标题
     auto *row = new QHBoxLayout(group);
+    // 创建水平布局
     hostInput_ = new QLineEdit(QStringLiteral("127.0.0.1"), group);
+    // 文本输入框
     portInput_ = new QSpinBox(group);
+    // 整数输入框
     portInput_->setRange(1, 65535);
     portInput_->setValue(8080);
+
+    tcpsession->connectToServer(hostInput_->text(),portInput_->value());
+
     connectButton_ = new QPushButton(tr("连接"), group);
     disconnectButton_ = new QPushButton(tr("断开"), group);
     connectionStatus_ = new QLabel(group);
@@ -67,9 +85,15 @@ QGroupBox *MainWindow::createTransferGroup()
     auto *group = new QGroupBox(tr("收发"));
     auto *layout = new QVBoxLayout(group);
     auto *options = new QHBoxLayout;
+    // 我们给整个收发区域设置了一个垂直布局。
+
+    // 但其中的选项栏又使用了水平布局。
+
+    // 也就是说，Qt 允许布局嵌套。
     modeBox_ = new QComboBox(group);
     modeBox_->addItem(tr("Raw 原始字节流"), static_cast<int>(ProtocolCodec::Mode::Raw));
     modeBox_->addItem(tr("Frame 自定义协议帧"), static_cast<int>(ProtocolCodec::Mode::Frame));
+    // QComboBox 下拉选择框，第一个参数是显示的文字，第2个参数是关联的数据,可通过modeBox_->currentData()获取
     commandBox_ = new QComboBox(group);
     commandBox_->addItem(QStringLiteral("Echo"), static_cast<int>(ProtocolCodec::Command::Echo));
     commandBox_->addItem(QStringLiteral("Ping"), static_cast<int>(ProtocolCodec::Command::Ping));
@@ -157,7 +181,16 @@ QGroupBox *MainWindow::createLogGroup()
 
 void MainWindow::setupConnections()
 {
-    connect(clearLogButton_, &QPushButton::clicked, logView_, &QPlainTextEdit::clear);
+    connect(clearLogButton_, &QPushButton::clicked,
+            logView_, &QPlainTextEdit::clear);
+    // 实际使用了信号与槽机制，按照如下的格式组织：
+    // connect(
+    //     信号发送者,
+    //     &发送者类型::信号函数,
+    //     接收者,
+    //     &接收者类型::槽函数
+    //     ); 这里对应的就是清空日志的按钮和日志框的清空操作。
+
     // TODO 将连接、断开、模式选择及发送操作与 TcpSession 对接，支持文本和 HEX。
     // TODO 根据会话通知刷新连接状态，并在日志中显示收发内容和错误。
     // TODO 接入压测线程的开始、停止、统计和完成通知，处理窗口关闭时的收尾。

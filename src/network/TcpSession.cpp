@@ -1,14 +1,29 @@
 #include "network/TcpSession.h"
-#include "string.h"
-#include "ui/MainWindow.h"
+#include <string.h>
 #include <QTcpSocket>
 #include <errno.h>
 
 TcpSession::TcpSession(QObject *parent): QObject(parent)
 {
-    // TODO 设置 QTcpSocket、心跳 QTimer 及其信号绑定。
-    socket=new QTcpSocket(this);
+    // TODO
+    socket_=new QTcpSocket(this);
 
+    // 监听连接成功
+    connect(socket_, &QTcpSocket::connected,
+            this, &TcpSession::onConnected);
+
+    // 监听断开
+    connect(socket_, &QTcpSocket::disconnected,
+            this, &TcpSession::onDisconnected);
+
+    // 监听接收数据
+    connect(socket_, &QTcpSocket::readyRead,
+            this, &TcpSession::onReadyRead);
+
+    // 监听错误
+    connect(socket_, &QTcpSocket::errorOccurred,
+            this, &TcpSession::onSocketError);
+    // 一次性创建并绑定这些信号和槽，QTcpSocket 会在出现对应问题的时候自动调用这些信号，引发后续的行为。
 }
 
 void TcpSession::connectToServer(const QString &ipaddr, quint16 port)
@@ -17,35 +32,18 @@ void TcpSession::connectToServer(const QString &ipaddr, quint16 port)
     ipaddr_=ipaddr;
     port_=port;
     state_=State::Connecting;
+    emit stateChanged(state_);
 
-    //监听连接成功
-    connect(socket, &QTcpSocket::connected, this, [=]()
-    {
-        // TODO 写入日志
-    });
-
-    //监听接收数据
-    connect(socket, &QTcpSocket::readyRead, this, [=]()
-    {
-        QString receivedData = socket->readAll();
-        // TODO 写入日志
-    });
-
-    //监听错误
-    connect(socket, &QTcpSocket::errorOccurred, this, [=](QAbstractSocket::SocketError)
-    {
-        // TODO 写入日志
-        errorOccurred(errno);
-    });
-
-    socket->connectToHost("127.0.0.1", 8080);
-
+    socket_->connectToHost(ipaddr, port);
 }
 
 void TcpSession::disconnectFromServer()
 {
-    state_=State::Disconnecting;
     // TODO 处理主动断开和连接中的取消请求。
+    state_=State::Disconnecting;
+    emit stateChanged(state_);
+
+
     // 发送完所有字节之后断开。
 }
 
@@ -59,11 +57,10 @@ void TcpSession::sendRaw(const QByteArray & message)
 {
     // TODO 发送原始字节。
     if (state_!=State::Connected) return;
-    qint64 result=socket->write(message);
+    qint64 result=socket_->write(message);
     if (result==-1)
     {
-        //写发送失败的日志
-        errorOccurred(errno);
+
     }
 }
 

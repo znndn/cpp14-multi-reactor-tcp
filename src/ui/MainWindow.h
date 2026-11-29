@@ -13,6 +13,7 @@ class QPlainTextEdit;
 class QPushButton;
 class QSpinBox;
 struct BenchmarkStats;
+// 前向声明一堆QT控件，便于后续通过指针访问。
 
 class MainWindow : public QMainWindow
 {
@@ -20,13 +21,18 @@ class MainWindow : public QMainWindow
 
 public:
     explicit MainWindow(QWidget *parent = nullptr);
+    // qwidget指针指向可能的父窗口
 
 private:
+    TcpSession *tcpsession=nullptr;
+
     QGroupBox *createConnectionGroup();
     QGroupBox *createTransferGroup();
     QGroupBox *createBenchmarkGroup();
     QGroupBox *createLogGroup();
+    // 创建四个独立的界面创建函数。
     void setupConnections();
+    // 负责建立控件之间的信号与槽连接
 
     void appendLog(const QString &message);
     void updateConnectionUi(TcpSession::State state);
@@ -57,4 +63,6 @@ private:
 
     QPlainTextEdit *logView_ = nullptr;
     QPushButton *clearLogButton_ = nullptr;
+    // 这里是不同的 UI 组件。它前面的类型说明了该 UI 组件的类型，指针所指向的对象会在.cpp中创建。
+    // 设置对应的父对象之后，父对象被销毁的时候，QT 会自动销毁它的子对象，不用手动 delete。
 };
