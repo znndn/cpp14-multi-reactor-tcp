@@ -35,6 +35,7 @@ private:
     // 负责建立控件之间的信号与槽连接
 
     void appendLog(const QString &message);
+    // 添加日志文本
     void updateConnectionUi(TcpSession::State state);
     void setBenchmarkRunning(bool running);
     void updateBenchmarkStats(const BenchmarkStats &stats);

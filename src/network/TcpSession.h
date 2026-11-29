@@ -28,16 +28,19 @@ public slots:
 signals:
     void rawDataReceived(const QByteArray &bytes);
     void frameReceived(ProtocolCodec::Command command, const QByteArray &payload);
+    void stateChanged(TcpSession::State state);
     void errorOccurred(const int &message);
 
 private slots:
     void onConnected();
     void onDisconnected();
     void onReadyRead();
+    // 有新数据可以接收了，调用此函数。
     void onSocketError(QAbstractSocket::SocketError error);
     void onHeartbeatTimeout();
 
-    QTcpSocket *socket=nullptr;
+private:
+    QTcpSocket *socket_=nullptr;
     QString ipaddr_;
     quint16 port_;
     State state_;

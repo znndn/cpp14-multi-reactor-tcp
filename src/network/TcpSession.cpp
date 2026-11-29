@@ -16,7 +16,7 @@ TcpSession::TcpSession(QObject *parent): QObject(parent)
     connect(socket_, &QTcpSocket::disconnected,
             this, &TcpSession::onDisconnected);
 
-    // 监听接收数据
+    // 监听接收数据,这回是相当于读关注，有可以读的事件的时候，就调用onreadyread函数。
     connect(socket_, &QTcpSocket::readyRead,
             this, &TcpSession::onReadyRead);
 
