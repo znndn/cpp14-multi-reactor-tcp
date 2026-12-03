@@ -45,10 +45,24 @@ void TcpSession::disconnectFromServer()
 
 }
 
-void TcpSession::setProtocolMode(ProtocolCodec::Mode mode)
+void TcpSession::setProtocol(int ProtIndex)
 {
-    // TODO 处理 Raw 与 Frame 模式的切换。
-    mode_=mode;
+    // TODO 处理 Raw 与 Frame 模式的切换。 ProtocolCodec::Mode mode
+    switch (ProtIndex)
+    {
+    case(0):
+        cmd = ProtocolCodec::Command::Echo;
+        break;
+    case(1):
+        cmd = ProtocolCodec::Command::Ping;
+        break;
+    case(2):
+        cmd = ProtocolCodec::Command::Stats;
+        break;
+    default:
+        emit errorOccurred("选择了无法识别的传输模式");
+        break;
+    }
 }
 
 void TcpSession::sendRaw(const QByteArray & message)
@@ -68,14 +82,15 @@ void TcpSession::sendRaw(const QByteArray & message)
     }
 }
 
-void TcpSession::sendFrame(ProtocolCodec::Command cmd, const QByteArray & payload)
+void TcpSession::sendFrame(const QByteArray & payload)
 {
     // TODO 发送指定命令的协议帧。
+
     QByteArray toSend = ProtocolCodec::encodeFrame(cmd,payload);
     qint64 result=socket_->write(toSend);
     if (result==-1)
     {
-        QString msg="传入frame文本失败："+socket_->errorString();
+        QString msg="发送frame文本失败："+socket_->errorString();
         emit errorOccurred(msg);
     }
 }

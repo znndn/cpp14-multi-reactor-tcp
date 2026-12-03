@@ -21,19 +21,34 @@ public:
     {
         return mode_;
     }
-
-public slots:
-    void connectToServer(const QString &host, quint16 port);
-    void disconnectFromServer();
-    void setProtocolMode(ProtocolCodec::Mode mode);
-    void sendRaw(const QByteArray &bytes);
-    void sendFrame(ProtocolCodec::Command command, const QByteArray &payload);
+    void changeMode(int modeIndex)
+    {
+        switch (modeIndex)
+        {
+        case(0):
+            mode_=ProtocolCodec::Mode::Raw;
+            break;
+        case(1):
+            mode_=ProtocolCodec::Mode::Frame;
+            break;
+        default:
+            emit errorOccurred("选择了无法识别的传输模式");
+            break;
+        }
+    }
 
 signals:
     void writeLog(const QString &bytes);
     void frameReceived(ProtocolCodec::Command command, const QByteArray &payload);
     void stateChanged(TcpSession::State state);
     void errorOccurred(const QString &message);
+
+public slots:
+    void connectToServer(const QString &host, quint16 port);
+    void disconnectFromServer();
+    void setProtocol(int ProtIndex);
+    void sendRaw(const QByteArray &bytes);
+    void sendFrame(const QByteArray &payload);
 
 private slots:
     void onConnected();
@@ -50,4 +65,5 @@ private:
     quint16 port_=8080;
     State state_=State::Disconnected;
     ProtocolCodec::Mode mode_= ProtocolCodec::Mode::Raw;
+    ProtocolCodec::Command cmd=ProtocolCodec::Command::NotFrame;
 };

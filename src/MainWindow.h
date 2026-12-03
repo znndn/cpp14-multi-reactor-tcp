@@ -36,6 +36,7 @@ private:
 
     void appendLog(const QString &message);
     // 添加日志文本
+    void onCommandChanged(int newCommand);
     void updateConnectionUi(TcpSession::State state);
     void setBenchmarkRunning(bool running);
     void updateBenchmarkStats(const BenchmarkStats &stats);
@@ -66,5 +67,6 @@ private:
     QPushButton *clearLogButton_ = nullptr;
     // 这里是不同的 UI 组件。它前面的类型说明了该 UI 组件的类型，指针所指向的对象会在.cpp中创建。
     // 设置对应的父对象之后，父对象被销毁的时候，QT 会自动销毁它的子对象，不用手动 delete。
+
 
 };

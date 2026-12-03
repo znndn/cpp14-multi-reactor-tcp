@@ -23,6 +23,7 @@ namespace ProtocolCodec
                 hexcmd=0x03;
                 break;
             default:
+                return {};
                 break;
         }
             return {length+hexcmd+arr};

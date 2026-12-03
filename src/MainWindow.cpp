@@ -18,6 +18,8 @@
 
 #include <limits>
 
+//SSH 测试可以ssh -N -L 18080:127.0.0.1:8080 tencent-cpp
+
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
 {
@@ -98,6 +100,12 @@ QGroupBox *MainWindow::createTransferGroup()
     commandBox_->addItem(QStringLiteral("Stats"), static_cast<int>(ProtocolCodec::Command::Stats));
     commandBox_->setToolTip(tr("命令字用于 Frame 模式"));
     hexBox_ = new QCheckBox(tr("HEX"), group);
+
+    connect(commandBox_, &QComboBox::activated, this, [this](int index)
+    {
+        tcpsession->setProtocol(index);
+    });
+    // Signal 发射时传出什么参数，Slot（包括 Lambda 表达式）的参数列表就原封不动地接收什么参数。
 
     options->addWidget(new QLabel(tr("协议模式"), group));
     options->addWidget(modeBox_);
@@ -208,14 +216,20 @@ void MainWindow::setupConnections()
     {
         QByteArray bytes = sendInput_->toPlainText().toUtf8();
 
-        tcpsession->sendRaw(bytes);
+
 
         if (tcpsession->GetMode()==ProtocolCodec::Mode::Raw)
+        {
             appendLog(QStringLiteral("SEND_RAW: %1")
                           .arg(QString::fromUtf8(bytes)));
+            tcpsession->sendRaw(bytes);
+        }
         else
+        {
             appendLog(QStringLiteral("SEND_FRAME: %1")
                           .arg(QString::fromUtf8(bytes)));
+            tcpsession->sendFrame(bytes);
+        }
     });
 
     // 更新连接状态
@@ -259,6 +273,7 @@ void MainWindow::updateConnectionUi(TcpSession::State state)
     disconnectButton_->setEnabled(state == State::Connecting || state == State::Connected);
     sendButton_->setEnabled(state == State::Connected);
 }
+
 
 void MainWindow::setBenchmarkRunning(bool running)
 {
