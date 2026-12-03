@@ -101,11 +101,17 @@ QGroupBox *MainWindow::createTransferGroup()
     commandBox_->setToolTip(tr("命令字用于 Frame 模式"));
     hexBox_ = new QCheckBox(tr("HEX"), group);
 
+    connect(modeBox_, &QComboBox::activated, this, [this](int index)
+    {
+        tcpsession->changeMode(index);
+    });
+
     connect(commandBox_, &QComboBox::activated, this, [this](int index)
     {
         tcpsession->setProtocol(index);
     });
     // Signal 发射时传出什么参数，Slot（包括 Lambda 表达式）的参数列表就原封不动地接收什么参数。
+
 
     options->addWidget(new QLabel(tr("协议模式"), group));
     options->addWidget(modeBox_);
