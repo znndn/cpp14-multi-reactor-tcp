@@ -10,16 +10,16 @@ find_package(Qt6 6.12.1 EXACT REQUIRED COMPONENTS Core Widgets Network)
 
 qt_add_executable(cpp14-tcp-qt-client WIN32
     src/main.cpp
-    src/ui/MainWindow.h
-    src/ui/MainWindow.cpp
-    src/utils/HexCodec.h
-    src/utils/HexCodec.cpp
-    src/protocol/ProtocolCodec.h
-    src/protocol/ProtocolCodec.cpp
-    src/network/TcpSession.h
-    src/network/TcpSession.cpp
-    src/benchmark/BenchmarkWorker.h
-    src/benchmark/BenchmarkWorker.cpp
+    src/MainWindow.h
+    src/MainWindow.cpp
+    src/HexCodec.h
+    src/HexCodec.cpp
+    src/ProtocolCodec.h
+    src/ProtocolCodec.cpp
+    src/TcpSession.h
+    src/TcpSession.cpp
+    src/BenchmarkWorker.h
+    src/BenchmarkWorker.cpp
 )
 
 target_compile_options(cpp14-tcp-qt-client PRIVATE -Wall -Wextra)

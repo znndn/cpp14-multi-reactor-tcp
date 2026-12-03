@@ -1,4 +1,4 @@
-#include "utils/HexCodec.h"
+#include "HexCodec.h"
 
 namespace HexCodec
 {

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "protocol/ProtocolCodec.h"
+#include "ProtocolCodec.h"
 
 #include <QAbstractSocket>
 #include <QObject>
@@ -17,6 +17,10 @@ public:
     Q_ENUM(State)
 
     explicit TcpSession(QObject *parent = nullptr);
+    inline ProtocolCodec::Mode GetMode() const
+    {
+        return mode_;
+    }
 
 public slots:
     void connectToServer(const QString &host, quint16 port);
@@ -26,7 +30,7 @@ public slots:
     void sendFrame(ProtocolCodec::Command command, const QByteArray &payload);
 
 signals:
-    void rawDataReceived(const QByteArray &bytes);
+    void writeLog(const QString &bytes);
     void frameReceived(ProtocolCodec::Command command, const QByteArray &payload);
     void stateChanged(TcpSession::State state);
     void errorOccurred(const QString &message);

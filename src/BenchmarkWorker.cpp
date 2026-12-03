@@ -1,4 +1,4 @@
-#include "benchmark/BenchmarkWorker.h"
+#include "BenchmarkWorker.h"
 
 BenchmarkWorker::BenchmarkWorker(QObject *parent)
     : QObject(parent)

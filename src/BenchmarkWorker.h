@@ -1,6 +1,6 @@
 #pragma once
 
-#include "protocol/ProtocolCodec.h"
+#include "ProtocolCodec.h"
 
 #include <QMetaType>
 #include <QObject>

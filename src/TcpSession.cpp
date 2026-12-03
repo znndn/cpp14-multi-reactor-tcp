@@ -1,6 +1,7 @@
-#include "network/TcpSession.h"
-#include "protocol/ProtocolCodec.h"
+#include "TcpSession.h"
+#include "ProtocolCodec.h"
 #include <QTcpSocket>
+#include <QCoreApplication>
 
 TcpSession::TcpSession(QObject *parent): QObject(parent)
 {
@@ -41,6 +42,7 @@ void TcpSession::disconnectFromServer()
     state_=State::Disconnecting;
     emit stateChanged(state_);
     socket_->disconnectFromHost();
+
 }
 
 void TcpSession::setProtocolMode(ProtocolCodec::Mode mode)
@@ -56,19 +58,26 @@ void TcpSession::sendRaw(const QByteArray & message)
     {
         QString msg="在没建立连接时尝试sendRaw";
         emit errorOccurred(msg);
+        QCoreApplication::quit();
     }
     qint64 result=socket_->write(message);
     if (result==-1)
     {
-        QString msg=socket_->errorString();
+        QString msg="传入raw文本失败："+socket_->errorString();
         emit errorOccurred(msg);
     }
 }
 
-void TcpSession::sendFrame(ProtocolCodec::Command, const QByteArray &)
+void TcpSession::sendFrame(ProtocolCodec::Command cmd, const QByteArray & payload)
 {
     // TODO 发送指定命令的协议帧。
-
+    QByteArray toSend = ProtocolCodec::encodeFrame(cmd,payload);
+    qint64 result=socket_->write(toSend);
+    if (result==-1)
+    {
+        QString msg="传入frame文本失败："+socket_->errorString();
+        emit errorOccurred(msg);
+    }
 }
 
 void TcpSession::onConnected()
@@ -84,6 +93,7 @@ void TcpSession::onDisconnected()
     // TODO 处理断开后的状态、心跳和本次连接的数据。
     state_=State::Disconnected;
     emit stateChanged(state_);
+    emit writeLog("已成功断开连接");
 }
 
 void TcpSession::onReadyRead()
@@ -93,7 +103,7 @@ void TcpSession::onReadyRead()
 
     if (mode_==ProtocolCodec::Mode::Raw)
     {
-        emit rawDataReceived(inputContent);
+        emit writeLog("RECV:"+inputContent);
     }
     // frame状态下发送接收格式：
     // 后续长度（int）+命令类型（0x 1字节）+实际数据
@@ -122,10 +132,16 @@ void TcpSession::onReadyRead()
     }
 }
 
-void TcpSession::onSocketError(QAbstractSocket::SocketError)
+void TcpSession::onSocketError(QAbstractSocket::SocketError error)
 {
     // TODO 处理 QTcpSocket 的 errorOccurred 通知并报告错误。
-
+    // 传入参数留作针对不同错误类型做不同处理
+    QString msg=socket_->errorString();
+    if (state_==State::Disconnected || state_==State::Disconnecting)
+    {
+        msg+=",且当前连接已断开";
+    }
+    emit writeLog(msg);
 }
 
 void TcpSession::onHeartbeatTimeout()

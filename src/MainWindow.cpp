@@ -1,8 +1,8 @@
-#include "ui/MainWindow.h"
+#include "MainWindow.h"
 
-#include "benchmark/BenchmarkWorker.h"
-#include "protocol/ProtocolCodec.h"
-#include "utils/HexCodec.h"
+#include "BenchmarkWorker.h"
+#include "ProtocolCodec.h"
+#include "HexCodec.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -210,18 +210,21 @@ void MainWindow::setupConnections()
 
         tcpsession->sendRaw(bytes);
 
-        appendLog(QStringLiteral("SEND: %1")
-                      .arg(QString::fromUtf8(bytes)));
+        if (tcpsession->GetMode()==ProtocolCodec::Mode::Raw)
+            appendLog(QStringLiteral("SEND_RAW: %1")
+                          .arg(QString::fromUtf8(bytes)));
+        else
+            appendLog(QStringLiteral("SEND_FRAME: %1")
+                          .arg(QString::fromUtf8(bytes)));
     });
 
     // 更新连接状态
     connect(tcpsession, &TcpSession::stateChanged,
             this, &MainWindow::updateConnectionUi);
 
-    // 接收服务器数据
-    connect(tcpsession,&TcpSession::rawDataReceived,
+    // 书写任意日志数据
+    connect(tcpsession,&TcpSession::writeLog,
             this,&MainWindow::appendLog);
-
 
 }
 
