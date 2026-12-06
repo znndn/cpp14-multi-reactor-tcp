@@ -18,7 +18,7 @@
 
 #include <limits>
 
-//SSH 测试可以ssh -N -L 18080:127.0.0.1:8080 tencent-cpp
+//SSH 测试可以 ssh -N -L 18080:127.0.0.1:8080 tencent-cpp
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)

@@ -1,5 +1,6 @@
 #include "ProtocolCodec.h"
 #include "TcpSession.h"
+#include <QtEndian>
 
 namespace ProtocolCodec
 {
@@ -35,23 +36,24 @@ namespace ProtocolCodec
         // TODO 区分完整帧、残帧与非法帧，并遵守输出参数的约定。
         if (view.size()<4) return DecodeStatus::NeedMoreData;
 
-        int read_size=arr.mid(0,4).toInt();
+        int read_size=view.mid(0,4).toHex();
 
-        if (read_size<0)
+        if (read_size<1)
         {
             return DecodeStatus::Invalid;
         }
-        else if (read_size>arr.size()-4)
+        else if (view.size()<read_size+4)
         {
             return DecodeStatus::NeedMoreData;
         }
         else
         {
             size=read_size;
-            QByteArrayView Cmdpart = view.sliced(4,1).toByteArray();
+            QByteArrayView  Cmdpart = view.sliced(4,1).toByteArray();
             cmd=static_cast<Command>(Cmdpart[0]);
             arr=view.sliced(5).toByteArray();
             // 对于接收缓冲区的更新交给 tcpSession
+            return DecodeStatus::Complete;
         }
     }
 }
