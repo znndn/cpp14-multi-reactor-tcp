@@ -246,6 +246,9 @@ void MainWindow::setupConnections()
     connect(tcpsession,&TcpSession::writeLog,
             this,&MainWindow::appendLog);
 
+    // 链接协议错误和日志的书写
+    connect(tcpsession, &TcpSession::errorOccurred,
+            this, &MainWindow::appendLog);
 }
 
 void MainWindow::appendLog(const QString &message)
