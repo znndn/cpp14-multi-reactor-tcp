@@ -124,7 +124,7 @@ void TcpSession::onReadyRead()
     // 后续长度（int）+命令类型（0x 1字节）+实际数据
     else
     {
-        ProtocolCodec::Command cmd;
+        ProtocolCodec::Command cmd=ProtocolCodec::Command::Echo;
         QByteArray payload;
         qsizetype frameBytes;
 
@@ -147,8 +147,10 @@ void TcpSession::onReadyRead()
                     receiveBuffer_.clear();
                     break;
             }
-
+            onReadyRead();
             emit writeLog("RECV_FRAME:"+payload+"("+signal_type+")");
+
+
             // TODO 实现对应的测试更新逻辑
 
         }
