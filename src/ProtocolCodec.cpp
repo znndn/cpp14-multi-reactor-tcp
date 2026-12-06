@@ -33,7 +33,8 @@ namespace ProtocolCodec
         QByteArray frame;
         frame.reserve(length);
         frame.resize(4);
-        qToBigEndian(length, &frame);
+        qToBigEndian(length, frame.data());
+        // 只有frame data才是其数据，不能直接通过他的地址来写入数据
 
         frame.append(static_cast<char>(hexcmd));                  // 追加 1 字节命令字
         frame.append(arr);

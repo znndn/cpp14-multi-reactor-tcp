@@ -86,6 +86,7 @@ void TcpSession::sendFrame(const QByteArray & payload)
 {
     // TODO 发送指定命令的协议帧。
 
+    if (payload.isEmpty()) return;
     QByteArray toSend = ProtocolCodec::encodeFrame(cmd,payload);
     qint64 result=socket_->write(toSend);
     if (result==-1)
