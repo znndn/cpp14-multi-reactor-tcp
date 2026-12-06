@@ -29,7 +29,7 @@ namespace ProtocolCodec
         }
             // 只有大于一个字节才需要转换字节序
 
-        const quint32 length = static_cast<quint32>(5 + arr.size());
+        const quint32 length = static_cast<quint32>(1 + arr.size());
         QByteArray frame;
         frame.reserve(length);
         frame.resize(4);
@@ -43,7 +43,7 @@ namespace ProtocolCodec
     }
 
     DecodeStatus decodeFrame
-        (QByteArrayView view, Command &cmd, QByteArray &arr, qsizetype &size)
+        (QByteArrayView view, Command &cmd, QByteArray &arr, qsizetype &framebytes)
     {
         // TODO 区分完整帧、残帧与非法帧，并遵守输出参数的约定。
         if (view.size()<4) return DecodeStatus::NeedMoreData;
@@ -62,7 +62,7 @@ namespace ProtocolCodec
         }
         else
         {
-            size=read_size;
+            framebytes=read_size+4;
             const auto Cmdpart = static_cast<quint8>(view[4]);
             cmd = static_cast<Command>(Cmdpart);
 
