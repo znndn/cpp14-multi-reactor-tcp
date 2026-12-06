@@ -118,32 +118,49 @@ void TcpSession::onReadyRead()
 
     if (mode_==ProtocolCodec::Mode::Raw)
     {
-        emit writeLog("RECV:"+inputContent);
+        emit writeLog("RECV_RAW:"+inputContent);
     }
     // frame状态下发送接收格式：
     // 后续长度（int）+命令类型（0x 1字节）+实际数据
     else
     {
-        receiveBuffer_.append(inputContent);
         ProtocolCodec::Command cmd;
         QByteArray payload;
         qsizetype frameBytes;
 
-        ProtocolCodec::DecodeStatus result = ProtocolCodec::decodeFrame(
-            QByteArrayView(receiveBuffer_),
-            cmd,
-            payload,
-            frameBytes
-            );
+        receiveBuffer_.append(inputContent);
+
+        ProtocolCodec::DecodeStatus result = ProtocolCodec::decodeFrame
+            (QByteArrayView(receiveBuffer_),cmd,payload,frameBytes);
+
         if (result==ProtocolCodec::DecodeStatus::Complete)
         {
             receiveBuffer_.remove(0,frameBytes);
+            QString signal_type;
+            switch (cmd)
+            {
+                case(ProtocolCodec::Command::Echo):  signal_type="echo"; break;
+                case(ProtocolCodec::Command::Ping):  signal_type="ping"; break;
+                case(ProtocolCodec::Command::Stats):  signal_type="stats"; break;
+                default:
+                    emit errorOccurred("使用frame接收时出错");
+                    receiveBuffer_.clear();
+                    break;
+            }
+
+            emit writeLog("RECV_FRAME:"+payload+"("+signal_type+")");
             // TODO 实现对应的测试更新逻辑
+
         }
         else if (result==ProtocolCodec::DecodeStatus::Invalid)
         {
-            emit
+            emit errorOccurred("使用frame接收时出错");
+            receiveBuffer_.clear();
         }
+        else
+        {
+        }
+
     }
 }
 
