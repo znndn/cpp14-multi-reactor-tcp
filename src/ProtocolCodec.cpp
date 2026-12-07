@@ -48,7 +48,7 @@ namespace ProtocolCodec
         (QByteArrayView view, Command &cmd, QByteArray &arr, qsizetype &framebytes)
     {
         // TODO 区分完整帧、残帧与非法帧，并遵守输出参数的约定。
-        if (view.size()<4) return DecodeStatus::NeedMoreData;
+        if (view.size()<5) return DecodeStatus::NeedMoreData;
 
         // view.constData() 指向第 0 个字节，qFromBigEndian<quint32> 会连续读取前 4 个字节，
         // 自动从大端序（网络字节序）翻回本机字节序，直接得到数值（比如 3）。

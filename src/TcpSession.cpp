@@ -30,6 +30,7 @@ void TcpSession::connectToServer(const QString &ipaddr, quint16 port)
 {
     ipaddr_=ipaddr;
     port_=port;
+    receiveBuffer_.clear();
     state_=State::Connecting;
     emit stateChanged(state_);
 
@@ -40,6 +41,7 @@ void TcpSession::disconnectFromServer()
 {
     // TODO 处理主动断开和连接中的取消请求。
     state_=State::Disconnecting;
+    receiveBuffer_.clear();
     emit stateChanged(state_);
     socket_->disconnectFromHost();
 
@@ -85,6 +87,13 @@ void TcpSession::sendRaw(const QByteArray & message)
 void TcpSession::sendFrame(const QByteArray & payload)
 {
     // TODO 发送指定命令的协议帧。
+
+    if (state_!=State::Connected)
+    {
+        QString msg="在没建立连接时尝试sendFrame";
+        emit errorOccurred(msg);
+        return;
+    }
 
     QByteArray toSend = ProtocolCodec::encodeFrame(cmd,payload,this);
     qint64 result=socket_->write(toSend);
