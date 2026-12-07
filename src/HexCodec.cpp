@@ -3,11 +3,13 @@
 namespace HexCodec
 {
 
+    // 	将字节显示为十六进制（QByteArray → HEX）
     QString toHex(const QByteArray &bytes)
     {
         return QString::fromUtf8(bytes.toHex(' ').toUpper());
     }
 
+    // 	将十六进制表示还原为字节（HEX → QByteArray）
     std::optional<QByteArray> fromHex(QStringView text)
     {
         QByteArray digits;

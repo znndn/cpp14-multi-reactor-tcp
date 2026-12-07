@@ -68,7 +68,7 @@ void TcpSession::setProtocol(int ProtIndex)
     }
 }
 
-// 发送和接收统一用QByteArray，而非string（实际上是一串 0x00~0xFF 的字节）
+// 发送和接收统一用QByteArray，而非string等其他格式，实际传输的永远是字节（实际上是一串 0x00~0xFF 的字节）
 void TcpSession::sendRaw(const QByteArray & message)
 {
     // TODO 发送原始字节。

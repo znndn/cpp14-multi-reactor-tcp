@@ -100,6 +100,7 @@ QGroupBox *MainWindow::createTransferGroup()
     commandBox_->addItem(QStringLiteral("Stats"), static_cast<int>(ProtocolCodec::Command::Stats));
     commandBox_->setToolTip(tr("命令字用于 Frame 模式"));
     hexBox_ = new QCheckBox(tr("HEX"), group);
+    // HEX模式，它允许用户直接指定底层字节，而不必局限于合法的 UTF-8 文本。
 
     connect(modeBox_, &QComboBox::activated, this, [this](int index)
     {
