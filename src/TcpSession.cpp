@@ -86,7 +86,7 @@ void TcpSession::sendRaw(const QByteArray & message)
         auto result=HexCodec::fromHex(view);
         if (result==std::nullopt)
         {
-            emit errorOccurred("发送的Hex格式有误");
+            emit errorOccurred("发送的Hex格式有误，该信息未发送");
             return;
         }
         toSend=*result;
@@ -127,6 +127,12 @@ void TcpSession::sendFrame(const QByteArray & payload)
     else HexPayload=payload;
 
     QByteArray toSend = ProtocolCodec::encodeFrame(cmd,HexPayload,this);
+    if (toSend.size()==0) 
+    {
+        emit errorOccurred("发送长度超出限制,未发送");
+        return;
+    }
+    
     qint64 result=socket_->write(toSend);
     if (result==-1)
     {

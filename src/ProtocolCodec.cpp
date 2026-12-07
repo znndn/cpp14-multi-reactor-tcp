@@ -32,6 +32,10 @@ namespace ProtocolCodec
             // 只有大于一个字节才需要转换字节序
 
         const quint32 length = static_cast<quint32>(1 + arr.size());
+        if (length+4>MaxFrameBytes)
+        {
+            return {};
+        }
         QByteArray frame;
         frame.reserve(length);
         frame.resize(4);

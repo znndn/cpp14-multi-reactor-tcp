@@ -112,6 +112,10 @@ QGroupBox *MainWindow::createTransferGroup()
         tcpsession->setProtocol(index);
     });
     // Signal 发射时传出什么参数，Slot（包括 Lambda 表达式）的参数列表就原封不动地接收什么参数。
+    connect(hexBox_,&QCheckBox::toggled, this,[this]()
+    {
+        tcpsession->changeHexState();
+    });
 
 
     options->addWidget(new QLabel(tr("协议模式"), group));

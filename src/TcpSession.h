@@ -18,6 +18,7 @@ public:
     Q_ENUM(State)
 
     explicit TcpSession(QObject *parent = nullptr);
+    void changeHexState();
     inline ProtocolCodec::Mode GetMode() const
     {
         return mode_;
@@ -67,6 +68,5 @@ private:
     State state_=State::Disconnected;
     ProtocolCodec::Mode mode_= ProtocolCodec::Mode::Raw;
     ProtocolCodec::Command cmd=ProtocolCodec::Command::Echo;
-    void changeHexState();
     bool hexON=false;
 };
