@@ -72,7 +72,7 @@ void TcpSession::sendRaw(const QByteArray & message)
     {
         QString msg="在没建立连接时尝试sendRaw";
         emit errorOccurred(msg);
-        QCoreApplication::quit();
+        return;
     }
     qint64 result=socket_->write(message);
     if (result==-1)
@@ -86,12 +86,16 @@ void TcpSession::sendFrame(const QByteArray & payload)
 {
     // TODO 发送指定命令的协议帧。
 
-    if (payload.isEmpty()) return;
-    QByteArray toSend = ProtocolCodec::encodeFrame(cmd,payload);
+    QByteArray toSend = ProtocolCodec::encodeFrame(cmd,payload,this);
     qint64 result=socket_->write(toSend);
     if (result==-1)
     {
         QString msg="发送frame文本失败："+socket_->errorString();
+        emit errorOccurred(msg);
+    }
+    else if (result==0)
+    {
+        QString msg=""+socket_->errorString();
         emit errorOccurred(msg);
     }
 }
@@ -131,15 +135,17 @@ void TcpSession::onReadyRead()
 
         receiveBuffer_.append(inputContent);
 
-        ProtocolCodec::DecodeStatus result = ProtocolCodec::decodeFrame
-            (QByteArrayView(receiveBuffer_),cmd,payload,frameBytes);
-
-        if (result==ProtocolCodec::DecodeStatus::Complete)
+        while (true)
         {
-            receiveBuffer_.remove(0,frameBytes);
-            QString signal_type;
-            switch (cmd)
+            ProtocolCodec::DecodeStatus result = ProtocolCodec::decodeFrame
+                (QByteArrayView(receiveBuffer_),cmd,payload,frameBytes);
+
+            if (result==ProtocolCodec::DecodeStatus::Complete)
             {
+                receiveBuffer_.remove(0,frameBytes);
+                QString signal_type;
+                switch (cmd)
+                {
                 case(ProtocolCodec::Command::Echo):  signal_type="echo"; break;
                 case(ProtocolCodec::Command::Ping):  signal_type="ping"; break;
                 case(ProtocolCodec::Command::Stats):  signal_type="stats"; break;
@@ -147,23 +153,23 @@ void TcpSession::onReadyRead()
                     emit errorOccurred("使用frame接收时出错");
                     receiveBuffer_.clear();
                     break;
+                }
+                emit writeLog("RECV_FRAME:"+payload+"("+signal_type+")");
+
+                // TODO 实现对应的测试更新逻辑
+
             }
-            onReadyRead();
-            emit writeLog("RECV_FRAME:"+payload+"("+signal_type+")");
-
-
-            // TODO 实现对应的测试更新逻辑
-
+            else if (result==ProtocolCodec::DecodeStatus::Invalid)
+            {
+                emit errorOccurred("使用frame接收时出错");
+                receiveBuffer_.clear();
+                break;
+            }
+            else
+            {
+                break;
+            }
         }
-        else if (result==ProtocolCodec::DecodeStatus::Invalid)
-        {
-            emit errorOccurred("使用frame接收时出错");
-            receiveBuffer_.clear();
-        }
-        else
-        {
-        }
-
     }
 }
 

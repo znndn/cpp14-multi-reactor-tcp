@@ -7,6 +7,7 @@
 #include <QString>
 
 class QTcpSocket;
+class TcpSession;
 
 class TcpSession : public QObject
 {
@@ -65,5 +66,5 @@ private:
     quint16 port_=8080;
     State state_=State::Disconnected;
     ProtocolCodec::Mode mode_= ProtocolCodec::Mode::Raw;
-    ProtocolCodec::Command cmd=ProtocolCodec::Command::NotFrame;
+    ProtocolCodec::Command cmd=ProtocolCodec::Command::Echo;
 };

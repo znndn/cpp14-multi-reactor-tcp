@@ -6,7 +6,7 @@ constexpr int MaxFrameBytes = 1048576;
 namespace ProtocolCodec
 {
 
-    QByteArray encodeFrame(Command command, const QByteArray & arr)
+    QByteArray encodeFrame(Command command, const QByteArray & arr,TcpSession* tcpsession)
     {
         // TODO 实现帧编码，遵守头文件中的长度和命令约定。
 
@@ -24,7 +24,8 @@ namespace ProtocolCodec
                 hexcmd=0x03;
                 break;
             default:
-                return {};
+                QString msg="Command未知";
+                emit tcpsession->errorOccurred(msg);
                 break;
         }
             // 只有大于一个字节才需要转换字节序
@@ -53,7 +54,7 @@ namespace ProtocolCodec
         // 自动从大端序（网络字节序）翻回本机字节序，直接得到数值（比如 3）。
         const quint32 read_size = qFromBigEndian<quint32>(view.constData());
 
-        if (read_size<1 || read_size>=MaxFrameBytes )
+        if (read_size<1 || read_size>MaxFrameBytes-4 || static_cast<quint8>(view[4])<0x01 || static_cast<quint8>(view[4])>0x04)
         {
             return DecodeStatus::Invalid;
         }
