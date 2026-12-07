@@ -1,0 +1,23 @@
+[
+    {
+        "name": "Qt 6.12.1 MinGW 64-bit (GCC 15.1.0)",
+        "description": "Qt 6.12.1 mingw_64 + MinGW-w64 GCC 15.1.0 + Ninja 1.12.1",
+        "compilers": {
+            "C": "C:/Qt/Tools/mingw1510_64/bin/gcc.exe",
+            "CXX": "C:/Qt/Tools/mingw1510_64/bin/g++.exe"
+        },
+        "preferredGenerator": {
+            "name": "Ninja"
+        },
+        "environmentVariables": {
+            "PATH": "C:\\Qt\\6.12.1\\mingw_64\\bin;C:\\Qt\\Tools\\mingw1510_64\\bin;C:\\Qt\\Tools\\CMake_64\\bin;C:\\Qt\\Tools\\Ninja;${env:PATH}"
+        },
+        "cmakeSettings": {
+            "CMAKE_PREFIX_PATH": "C:/Qt/6.12.1/mingw_64",
+            "CMAKE_MAKE_PROGRAM": "C:/Qt/Tools/Ninja/ninja.exe",
+            "CMAKE_EXPORT_COMPILE_COMMANDS": true
+        },
+        "keep": true,
+        "isTrusted": true
+    }
+]

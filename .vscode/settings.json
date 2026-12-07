@@ -1,0 +1,98 @@
+{
+    "files.encoding": "utf8",
+    "files.autoGuessEncoding": false,
+    "git.enabled": true,
+    "terminal.integrated.defaultProfile.windows": "Windows PowerShell",
+    "terminal.integrated.profiles.windows": {
+        "Windows PowerShell": {
+            "path": "C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+            "args": [
+                "-NoLogo",
+                "-NoExit",
+                "-Command",
+                "chcp.com 65001 > $null; [Console]::InputEncoding = [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)"
+            ]
+        }
+    },
+    "terminal.integrated.env.windows": {
+        "PATH": "C:\\Qt\\6.12.1\\mingw_64\\bin;C:\\Qt\\Tools\\mingw1510_64\\bin;C:\\Qt\\Tools\\CMake_64\\bin;C:\\Qt\\Tools\\Ninja;${env:PATH}"
+    },
+    "C_Cpp.intelliSenseEngine": "disabled",
+    "C_Cpp.autocomplete": "disabled",
+    "C_Cpp.errorSquiggles": "disabled",
+    "C_Cpp.files.exclude": {
+        "**/.vscode": true,
+        "**/.qtcreator/**": true,
+        "**/build/**": true,
+        "**/build-vscode/**": true
+    },
+    "clangd.path": "C:\\Qt\\Tools\\QtCreator\\bin\\clang\\bin\\clangd.exe",
+    "clangd.arguments": [
+        "--compile-commands-dir=${workspaceFolder}/build-vscode",
+        "--query-driver=C:/Qt/Tools/mingw1510_64/bin/g++.exe,C:/Qt/Tools/mingw1510_64/bin/gcc.exe",
+        "--background-index",
+        "--pch-storage=memory",
+        "--completion-style=detailed",
+        "--header-insertion=never",
+        "-j=4"
+    ],
+    "clangd.fallbackFlags": [
+        "-std=c++17"
+    ],
+    "clangd.detectExtensionConflicts": true,
+    "cmake.cmakePath": "C:/Qt/Tools/CMake_64/bin/cmake.exe",
+    "cmake.generator": "Ninja",
+    "cmake.preferredGenerators": [
+        "Ninja",
+        "MinGW Makefiles"
+    ],
+    "cmake.buildDirectory": "${workspaceFolder}/build-vscode/${buildType}",
+    "cmake.copyCompileCommands": "${workspaceFolder}/build-vscode/compile_commands.json",
+    "cmake.exportCompileCommandsFile": true,
+    "cmake.enableAutomaticKitScan": false,
+    "cmake.additionalCompilerSearchDirs": [
+        "C:/Qt/Tools/mingw1510_64/bin"
+    ],
+    "cmake.configureOnOpen": true,
+    "cmake.saveBeforeBuild": true,
+    "cmake.buildBeforeRun": true,
+    "cmake.parseBuildDiagnostics": true,
+    "cmake.configureSettings": {
+        "CMAKE_PREFIX_PATH": "C:/Qt/6.12.1/mingw_64",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": true,
+        "CMAKE_CXX_COMPILER": "C:/Qt/Tools/mingw1510_64/bin/g++.exe",
+        "CMAKE_MAKE_PROGRAM": "C:/Qt/Tools/Ninja/ninja.exe"
+    },
+    "cmake.environment": {
+        "PATH": "C:\\Qt\\6.12.1\\mingw_64\\bin;C:\\Qt\\Tools\\mingw1510_64\\bin;C:\\Qt\\Tools\\CMake_64\\bin;C:\\Qt\\Tools\\Ninja;${env:PATH}"
+    },
+    "cmake.debugConfig": {
+        "type": "cppdbg",
+        "MIMode": "gdb",
+        "miDebuggerPath": "C:/Qt/Tools/mingw1510_64/bin/gdb.exe",
+        "externalConsole": false,
+        "environment": [
+            {
+                "name": "PATH",
+                "value": "C:\\Qt\\6.12.1\\mingw_64\\bin;C:\\Qt\\Tools\\mingw1510_64\\bin;${env:PATH}"
+            }
+        ],
+        "setupCommands": [
+            {
+                "description": "Enable pretty-printing for gdb",
+                "text": "-enable-pretty-printing",
+                "ignoreFailures": true
+            }
+        ]
+    },
+    "search.exclude": {
+        "**/build/**": true,
+        "**/build-vscode/**": true,
+        "**/.qtcreator/**": true
+    },
+    "files.watcherExclude": {
+        "**/build/**": true,
+        "**/build-vscode/**": true,
+        "**/.qtcreator/**": true
+    }
+}

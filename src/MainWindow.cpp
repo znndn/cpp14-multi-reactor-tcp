@@ -222,12 +222,11 @@ void MainWindow::setupConnections()
     {
         QByteArray bytes = sendInput_->toPlainText().toUtf8();
 
-
-
         if (tcpsession->GetMode()==ProtocolCodec::Mode::Raw)
         {
             appendLog(QStringLiteral("SEND_RAW: %1")
                           .arg(QString::fromUtf8(bytes)));
+
             tcpsession->sendRaw(bytes);
         }
         else
@@ -300,4 +299,10 @@ void MainWindow::updateBenchmarkStats(const BenchmarkStats &stats)
     failureLabel_->setText(tr("失败数  %1").arg(stats.failureCount));
     qpsLabel_->setText(tr("QPS  %1").arg(stats.qps, 0, 'f', 2));
     rttLabel_->setText(tr("平均 RTT  %1 ms").arg(stats.averageRttMs, 0, 'f', 2));
+}
+
+
+void MainWindow::changeHexState()
+{
+    hexON=!hexON;
 }

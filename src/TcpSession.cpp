@@ -1,4 +1,5 @@
 #include "TcpSession.h"
+#include "HexCodec.h"
 #include "ProtocolCodec.h"
 #include <QTcpSocket>
 #include <QCoreApplication>
@@ -67,6 +68,7 @@ void TcpSession::setProtocol(int ProtIndex)
     }
 }
 
+// 发送和接收统一用QByteArray，而非string（实际上是一串 0x00~0xFF 的字节）
 void TcpSession::sendRaw(const QByteArray & message)
 {
     // TODO 发送原始字节。
@@ -76,7 +78,21 @@ void TcpSession::sendRaw(const QByteArray & message)
         emit errorOccurred(msg);
         return;
     }
-    qint64 result=socket_->write(message);
+    QByteArray toSend;
+    if (hexON)
+    {
+        QString temp = QString::fromUtf8(message);
+        QStringView view(temp); 
+        auto result=HexCodec::fromHex(view);
+        if (result==std::nullopt)
+        {
+            emit errorOccurred("发送的Hex格式有误");
+            return;
+        }
+        toSend=*result;
+    }
+    else toSend=message;
+    qint64 result=socket_->write(toSend);
     if (result==-1)
     {
         QString msg="传入raw文本失败："+socket_->errorString();
@@ -95,7 +111,22 @@ void TcpSession::sendFrame(const QByteArray & payload)
         return;
     }
 
-    QByteArray toSend = ProtocolCodec::encodeFrame(cmd,payload,this);
+    QByteArray HexPayload;
+    if (hexON)
+    {
+        QString temp = QString::fromUtf8(payload);
+        QStringView view(temp); 
+        auto result=HexCodec::fromHex(view);
+        if (result==std::nullopt)
+        {
+            emit errorOccurred("发送的Hex格式有误");
+            return;
+        }
+        HexPayload=*result;
+    }
+    else HexPayload=payload;
+
+    QByteArray toSend = ProtocolCodec::encodeFrame(cmd,HexPayload,this);
     qint64 result=socket_->write(toSend);
     if (result==-1)
     {
@@ -132,7 +163,11 @@ void TcpSession::onReadyRead()
 
     if (mode_==ProtocolCodec::Mode::Raw)
     {
-        emit writeLog("RECV_RAW:"+inputContent);
+        if (hexON)
+        {
+            emit writeLog("RECV_RAW:"+HexCodec::toHex(inputContent));
+        }
+        else emit writeLog("RECV_RAW:"+inputContent);
     }
     // frame状态下发送接收格式：
     // 后续长度（int）+命令类型（0x 1字节）+实际数据
@@ -163,7 +198,12 @@ void TcpSession::onReadyRead()
                     receiveBuffer_.clear();
                     break;
                 }
-                emit writeLog("RECV_FRAME:"+payload+"("+signal_type+")");
+                
+                if (hexON)
+                {
+                    emit writeLog("RECV_FRAME:"+HexCodec::toHex(payload)+"("+signal_type+")");
+                }
+                else emit writeLog("RECV_FRAME:"+payload+"("+signal_type+")");
 
                 // TODO 实现对应的测试更新逻辑
 
