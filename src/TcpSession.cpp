@@ -198,3 +198,12 @@ void TcpSession::onHeartbeatTimeout()
 {
     // TODO 实现心跳及超时处理。
 }
+
+void TcpSession::changeHexState()
+{
+    hexON=!hexON;
+}
+
+
+
+

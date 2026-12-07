@@ -58,6 +58,7 @@ private slots:
     // 有新数据可以接收了，调用此函数。
     void onSocketError(QAbstractSocket::SocketError error);
     void onHeartbeatTimeout();
+    void changeHexState();
 
 private:
     QByteArray receiveBuffer_;
@@ -67,4 +68,5 @@ private:
     State state_=State::Disconnected;
     ProtocolCodec::Mode mode_= ProtocolCodec::Mode::Raw;
     ProtocolCodec::Command cmd=ProtocolCodec::Command::Echo;
+    bool hexON=false;
 };

@@ -26,6 +26,7 @@ namespace ProtocolCodec
             default:
                 QString msg="Command未知";
                 emit tcpsession->errorOccurred(msg);
+                return {};
                 break;
         }
             // 只有大于一个字节才需要转换字节序
