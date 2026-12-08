@@ -12,6 +12,7 @@ struct BenchmarkConfig
     QString host = QStringLiteral("127.0.0.1");
     quint16 port = 8080;
     ProtocolCodec::Mode mode = ProtocolCodec::Mode::Raw;
+    ProtocolCodec::Command cmd=ProtocolCodec::Command::Echo;
     int connectionCount = 8;
     int roundsPerConnection = 100;
     int payloadBytes = 64;
@@ -28,12 +29,17 @@ struct BenchmarkStats
 Q_DECLARE_METATYPE(BenchmarkConfig)
 Q_DECLARE_METATYPE(BenchmarkStats)
 
+
 class BenchmarkWorker : public QObject
 {
     Q_OBJECT
 
 public:
     explicit BenchmarkWorker(QObject *parent = nullptr);
+    static void randomBytes(QByteArray& msg, qsizetype size); 
+    
+signals:
+    void writeLog(QString msg);
 
 public slots:
     void start(const BenchmarkConfig &config);
@@ -47,4 +53,11 @@ signals:
 
 private:
     QTcpSocket* socket_=nullptr;
+    QByteArray testMsg;
+    BenchmarkConfig cfg_;
+
+    uint64_t successCount=0;
+    uint64_t failureCount=0;
+    uint32_t QPS=0;
+    double_t RTT_sum=0;
 };
