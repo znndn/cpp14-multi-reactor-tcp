@@ -15,6 +15,9 @@
 #include <QPushButton>
 #include <QSpinBox>
 #include <QVBoxLayout>
+#include <QObject>
+#include <QString>
+#include <QThread>
 
 #include <limits>
 
@@ -95,6 +98,7 @@ QGroupBox *MainWindow::createTransferGroup()
     modeBox_->addItem(tr("Frame 自定义协议帧"), static_cast<int>(ProtocolCodec::Mode::Frame));
     // QComboBox 下拉选择框，第一个参数是显示的文字，第2个参数是关联的数据,可通过modeBox_->currentData()获取
     commandBox_ = new QComboBox(group);
+    
     commandBox_->addItem(QStringLiteral("Echo"), static_cast<int>(ProtocolCodec::Command::Echo));
     commandBox_->addItem(QStringLiteral("Ping"), static_cast<int>(ProtocolCodec::Command::Ping));
     commandBox_->addItem(QStringLiteral("Stats"), static_cast<int>(ProtocolCodec::Command::Stats));
@@ -254,6 +258,25 @@ void MainWindow::setupConnections()
     connect(tcpsession, &TcpSession::errorOccurred,
             this, &MainWindow::appendLog);
 
+    // 压测工作线程的开始工作和worker的工作内容的绑定
+}
+
+void MainWindow::createBenchmarkThread()
+{
+    thread_ = new QThread(this);
+    BenchmarkWorker *worker = new BenchmarkWorker; 
+    worker->moveToThread(thread_);
+    // 让worker管理生命周期，QThread实际仍然属于主线程mainWindow
+    // start()才会调用工作线程，BenchmarkWorker *worker 才是移动到工作线程的对象
+
+    // 绑定BenchmarkWorker的启停
+    connect(this,&MainWindow::startBenchmark,
+            worker_,&BenchmarkWorker::start);
+    
+    connect(this,&MainWindow::stopBenchmark,
+            worker_,&BenchmarkWorker::stop);
+
+
 }
 
 void MainWindow::appendLog(const QString &message)
@@ -311,3 +334,4 @@ void MainWindow::changeHexState()
 {
     hexON=!hexON;
 }
+

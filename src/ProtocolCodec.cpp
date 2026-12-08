@@ -1,12 +1,12 @@
 #include "ProtocolCodec.h"
-#include "TcpSession.h"
 #include <QtEndian>
 constexpr int MaxFrameBytes = 1048576;
 
 namespace ProtocolCodec
 {
 
-    QByteArray encodeFrame(Command command, const QByteArray & arr,TcpSession* tcpsession)
+    // 协议编解码模块不应该依赖具体的 TCP 会话类，否则压测做不了
+    QByteArray encodeFrame(Command command, const QByteArray & arr)
     {
         // TODO 实现帧编码，遵守头文件中的长度和命令约定。
 
@@ -24,8 +24,6 @@ namespace ProtocolCodec
                 hexcmd=0x03;
                 break;
             default:
-                QString msg="Command未知";
-                emit tcpsession->errorOccurred(msg);
                 return {};
                 break;
         }

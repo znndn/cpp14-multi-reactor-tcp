@@ -57,7 +57,7 @@ private slots:
     void onDisconnected();
     void onReadyRead();
     // 有新数据可以接收了，调用此函数。
-    void onSocketError(QAbstractSocket::SocketError error);
+    void onSocketError();
     void onHeartbeatTimeout();
 
 private:

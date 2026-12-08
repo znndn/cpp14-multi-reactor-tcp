@@ -1,8 +1,10 @@
 #pragma once
 
 #include "TcpSession.h"
+#include "BenchmarkWorker.h"
 
 #include <QMainWindow>
+#include <QThread>
 
 class QCheckBox;
 class QComboBox;
@@ -35,6 +37,7 @@ private:
     // 创建四个独立的界面创建函数。
     void setupConnections();
     // 负责建立控件之间的信号与槽连接
+    void createBenchmarkThread();
 
     void appendLog(const QString &message);
     // 添加日志文本
@@ -55,9 +58,11 @@ private:
     QPlainTextEdit *sendInput_ = nullptr;
     QPushButton *sendButton_ = nullptr;
 
+    // 使用->value()获取输入数值
     QSpinBox *connectionCount_ = nullptr;
     QSpinBox *roundsPerConnection_ = nullptr;
     QSpinBox *payloadSize_ = nullptr;
+
     QPushButton *startButton_ = nullptr;
     QPushButton *stopButton_ = nullptr;
     QLabel *successLabel_ = nullptr;
@@ -71,4 +76,11 @@ private:
     // 设置对应的父对象之后，父对象被销毁的时候，QT 会自动销毁它的子对象，不用手动 delete。
 
     bool hexON=false;
+
+    QThread* thread_ =nullptr;
+    BenchmarkWorker* worker_=nullptr;
+
+signals:
+    void startBenchmark(const BenchmarkConfig & cfg);
+    void stopBenchmark();
 };

@@ -5,6 +5,7 @@
 #include <QMetaType>
 #include <QObject>
 #include <QString>
+#include <QTcpSocket>
 
 struct BenchmarkConfig
 {
@@ -43,4 +44,7 @@ signals:
     void statsUpdated(const BenchmarkStats &stats);
     void finished(const BenchmarkStats &stats);
     void errorOccurred(const QString &message);
+
+private:
+    QTcpSocket* socket_=nullptr;
 };

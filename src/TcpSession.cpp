@@ -126,13 +126,13 @@ void TcpSession::sendFrame(const QByteArray & payload)
     }
     else HexPayload=payload;
 
-    QByteArray toSend = ProtocolCodec::encodeFrame(cmd,HexPayload,this);
+    QByteArray toSend = ProtocolCodec::encodeFrame(cmd,HexPayload);
     if (toSend.size()==0) 
     {
         emit errorOccurred("发送长度超出限制,未发送");
         return;
     }
-    
+
     qint64 result=socket_->write(toSend);
     if (result==-1)
     {
@@ -228,7 +228,7 @@ void TcpSession::onReadyRead()
     }
 }
 
-void TcpSession::onSocketError(QAbstractSocket::SocketError error)
+void TcpSession::onSocketError()
 {
     // TODO 处理 QTcpSocket 的 errorOccurred 通知并报告错误。
     // 传入参数留作针对不同错误类型做不同处理

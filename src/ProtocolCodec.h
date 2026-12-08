@@ -21,7 +21,7 @@ namespace ProtocolCodec
     inline constexpr qsizetype kMaxPayloadBytes = kMaxFrameBytes - kLengthBytes - kCommandBytes;
 
     // 不支持的命令或超限的载荷返回空字节数组。
-    QByteArray encodeFrame(Command command, const QByteArray &payload,TcpSession* tcpsession);
+    QByteArray encodeFrame(Command command, const QByteArray &payload);
 
     // 只识别输入开头的一帧。仅 Complete 时写出命令、载荷及该帧占用的总字节数。
     // 残帧返回 NeedMoreData，非法长度或未知命令返回 Invalid。
