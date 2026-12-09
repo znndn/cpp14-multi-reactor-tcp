@@ -7,6 +7,7 @@
 #include <QString>
 #include <QDebug>
 #include <QTcpSocket>
+#include <QElapsedTimer>
 #include <unordered_map>
 
 class QTimer; 
@@ -71,6 +72,8 @@ private:
 
     QTimer* timeoutTimer_ ;
     QTimer* timerToCountQPS_;
+    QElapsedTimer clock_;
+
     bool connected=false;
     bool wantToStop=false;
     BenchmarkStats testStats;

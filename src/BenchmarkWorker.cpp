@@ -5,6 +5,7 @@
 #include <QtEndian>
 #include <QDateTime>
 #include <QRandomGenerator>
+#include <QElapsedTimer>
 
 namespace
 {
@@ -16,6 +17,8 @@ BenchmarkWorker::BenchmarkWorker(QObject *parent): QObject(parent)
 {
     timeoutTimer_ = new QTimer(this);
     timeoutTimer_->setInterval(timeoutCheckIntervalMs);
+    clock_.start();
+
     connect(timeoutTimer_, &QTimer::timeout, this, [this]()
     {
         const qint64 now = getCurrentMSec();
@@ -49,7 +52,7 @@ void BenchmarkWorker::initialize()
 
     connect(timerToCountQPS_, &QTimer::timeout, this, [this]()
     {
-        testStats.qps=testStats.successCount/static_cast<double>(getCurrentMSec()-startTime)/1000.0;  
+        testStats.qps =testStats.successCount * 1000.0 /(getCurrentMSec() - startTime);
     });
 
     if (cfg_.payloadBytes%4!=0 || cfg_.payloadBytes<8) 
@@ -111,7 +114,7 @@ void BenchmarkWorker::doTest()
         
         qint64 requestIDBigEndian = qToBigEndian(requestID);
         testMsg.append(reinterpret_cast<const char*>(&requestIDBigEndian), sizeof(requestIDBigEndian));
-        testMsg.append(testPayload, sizeof(testPayload));
+        testMsg.append(testPayload);
 
         qint64 result=socket_->write(testMsg);
         if (result==-1)
@@ -158,7 +161,8 @@ void BenchmarkWorker::randomBytes(QByteArray& msg, qsizetype size)
     if (size < 8)  return;
     QByteArray data(size, Qt::Uninitialized);
 
-    qsizetype wordCount = (size-8) / sizeof(quint32);
+    qsizetype wordCount = size / sizeof(quint32);
+    // 已添加requestID，这里无须再减8
     
     QRandomGenerator::global()->fillRange
     (
@@ -173,7 +177,7 @@ void BenchmarkWorker::randomBytes(QByteArray& msg, qsizetype size)
 
 qint64 BenchmarkWorker::getCurrentMSec()
 {
-    return QDateTime::currentMSecsSinceEpoch();
+    return clock_.elapsed();
 }
 
 void BenchmarkWorker::ReadAndUpdateStats()
