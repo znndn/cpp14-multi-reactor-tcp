@@ -7,6 +7,7 @@
 #include <QString>
 #include <QDebug>
 #include <QTcpSocket>
+#include <unordered_map>
 
 class QTimer; 
 
@@ -44,6 +45,7 @@ public:
 
 public slots:
     void start(const BenchmarkConfig &config);
+    void stop();
 
 signals:
     void writeLog(QString msg);
@@ -60,8 +62,7 @@ private:
     BenchmarkConfig cfg_;
     qint64 requestID=-1;// 保证从0开始
 
-    std::unordered_map<int,qint64> pendingRequests_;
-    std::vector<bool> requestIDExpire={false};
+    std::unordered_map<qint64, qint64> pendingRequests_;
 
     qint64 getCurrentMSec();
 

@@ -6,12 +6,42 @@
 #include <QDateTime>
 #include <QRandomGenerator>
 
-BenchmarkWorker::BenchmarkWorker(QObject *parent): QObject(parent){};
+namespace
+{
+constexpr int requestTimeoutMs = 3000;
+constexpr int timeoutCheckIntervalMs = 100;
+}
+
+BenchmarkWorker::BenchmarkWorker(QObject *parent): QObject(parent)
+{
+    timeoutTimer_ = new QTimer(this);
+    timeoutTimer_->setInterval(timeoutCheckIntervalMs);
+    connect(timeoutTimer_, &QTimer::timeout, this, [this]()
+    {
+        const qint64 now = getCurrentMSec();
+        for (auto it = pendingRequests_.begin(); it != pendingRequests_.end();)
+        {
+            if (now - it->second >= requestTimeoutMs)
+            {
+                it = pendingRequests_.erase(it);
+                testStats.failureCount++;
+            }
+            else
+            {
+                it++;
+            }
+        }
+
+        if (pendingRequests_.empty())
+        {
+            timeoutTimer_->stop();
+        }
+    });
+}
 
 void BenchmarkWorker::initialize()
 {
     socket_=new QTcpSocket(this); 
-    timeoutTimer_ =new QTimer(this);
     timerToCountQPS=new QTimer(this);
 
     if (cfg_.payloadBytes%4!=0 || cfg_.payloadBytes<8) 
@@ -29,19 +59,15 @@ void BenchmarkWorker::initialize()
 
     connect(socket_, &QTcpSocket::errorOccurred, 
         this, [this](QAbstractSocket::SocketError) 
-        {
-                emit errorOccurred(socket_->errorString());
-        });
+    {
+            emit errorOccurred(socket_->errorString());
+    });
     connect(socket_, &QTcpSocket::connected, this,[this]()
     {
         connected=true;
     });
     connect(socket_, &QTcpSocket::readyRead,
             this, &BenchmarkWorker::ReadAndUpdateStats);
-    connect(timeoutTimer_ ,&QTimer::timeout,this,[this]()
-    {
-        requestIDExpire[requestID]=true;
-    });
 }
 
 void BenchmarkWorker::start(const BenchmarkConfig & cfg)
@@ -72,16 +98,17 @@ void BenchmarkWorker::start(const BenchmarkConfig & cfg)
             testMsg.append(testPayload, sizeof(testPayload));
 
             qint64 result=socket_->write(testMsg);
-            pendingRequests_[requestID]= getCurrentMSec();
-
             if (result==-1)
             {
                 testStats.failureCount++;
-                requestIDExpire[requestID]=true;
             }
             else 
             {
-                timeoutTimer_ ->start(3000);
+                pendingRequests_[requestID] = getCurrentMSec();
+                if (!timeoutTimer_->isActive())
+                {
+                    timeoutTimer_->start();
+                }
             }
         }
     }
@@ -121,27 +148,26 @@ void BenchmarkWorker::ReadAndUpdateStats()
 {
     // TODO 接收 Raw 数据或按 Frame 协议处理接收缓冲区中的粘包、半包及非法帧。
     QByteArray inputContent = socket_->readAll();
-    const quint32 EchoRequestID = qFromBigEndian<quint32>(inputContent.constData());
-    if (pendingRequests_.find(EchoRequestID)==pendingRequests_.end())
+    if (inputContent.size() < static_cast<qsizetype>(sizeof(qint64)))
+    {
+        return;
+    }
+
+    const qint64 EchoRequestID = qFromBigEndian<qint64>(inputContent.constData());
+    const auto it = pendingRequests_.find(EchoRequestID);
+    if (it == pendingRequests_.end())
     {
         emit writeLog("无法识别收到的请求ID"+ QString::number(EchoRequestID));
-        testStats.failureCount++;
+        return;
     }
-    else
+
+    testStats.RTTSumMs += getCurrentMSec() - it->second;
+    pendingRequests_.erase(it);
+    testStats.successCount++;
+    testStats.averageRttMs = testStats.RTTSumMs / testStats.successCount;
+
+    if (pendingRequests_.empty())
     {
-        if (requestIDExpire[EchoRequestID]==true)
-        {
-            return;
-        }
-        else 
-        {
-            if (EchoRequestID==requestID)
-            {
-                timeoutTimer_ ->stop();
-            }
-            testStats.RTTSumMs+=(getCurrentMSec()-pendingRequests_.find(EchoRequestID)->second);
-            testStats.successCount++;
-            testStats.averageRttMs=testStats.RTTSumMs/testStats.successCount;
-        }
+        timeoutTimer_->stop();
     }
 }
