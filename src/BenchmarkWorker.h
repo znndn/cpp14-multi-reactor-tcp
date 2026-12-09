@@ -56,20 +56,27 @@ signals:
 
 private:
     void initialize();
+    void doTest();
+    bool bufferHasCompleteMsg(QByteArray& completeMsg);
 
     QTcpSocket* socket_=nullptr;
     QByteArray testPayload;
     BenchmarkConfig cfg_;
     qint64 requestID=-1;// 保证从0开始
+    qint64 startTime;
 
     std::unordered_map<qint64, qint64> pendingRequests_;
 
     qint64 getCurrentMSec();
 
     QTimer* timeoutTimer_ ;
-    QTimer* timerToCountQPS;
+    QTimer* timerToCountQPS_;
     bool connected=false;
+    bool wantToStop=false;
     BenchmarkStats testStats;
 
     void ReadAndUpdateStats();
+    void handleCompleteMsg(QByteArray& msg);
+    QByteArray BenchmarkReceiveBuffer_;
+    // TCP保证按照请求顺序接收报文到buffer
 };
