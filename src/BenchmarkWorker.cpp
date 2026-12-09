@@ -11,7 +11,7 @@ BenchmarkWorker::BenchmarkWorker(QObject *parent): QObject(parent){};
 void BenchmarkWorker::initialize()
 {
     socket_=new QTcpSocket(this); 
-    timer=new QTimer(this);
+    timeoutTimer_ =new QTimer(this);
     timerToCountQPS=new QTimer(this);
 
     if (cfg_.payloadBytes%4!=0 || cfg_.payloadBytes<8) 
@@ -38,7 +38,7 @@ void BenchmarkWorker::initialize()
     });
     connect(socket_, &QTcpSocket::readyRead,
             this, &BenchmarkWorker::ReadAndUpdateStats);
-    connect(timer,&QTimer::timeout,this,[this]()
+    connect(timeoutTimer_ ,&QTimer::timeout,this,[this]()
     {
         requestIDExpire[requestID]=true;
     });
@@ -72,7 +72,7 @@ void BenchmarkWorker::start(const BenchmarkConfig & cfg)
             testMsg.append(testPayload, sizeof(testPayload));
 
             qint64 result=socket_->write(testMsg);
-            requestSendTime[requestID]= getCurrentMSec();
+            pendingRequests_[requestID]= getCurrentMSec();
 
             if (result==-1)
             {
@@ -81,7 +81,7 @@ void BenchmarkWorker::start(const BenchmarkConfig & cfg)
             }
             else 
             {
-                timer->start(3000);
+                timeoutTimer_ ->start(3000);
             }
         }
     }
@@ -122,7 +122,7 @@ void BenchmarkWorker::ReadAndUpdateStats()
     // TODO 接收 Raw 数据或按 Frame 协议处理接收缓冲区中的粘包、半包及非法帧。
     QByteArray inputContent = socket_->readAll();
     const quint32 EchoRequestID = qFromBigEndian<quint32>(inputContent.constData());
-    if (requestSendTime.find(EchoRequestID)==requestSendTime.end())
+    if (pendingRequests_.find(EchoRequestID)==pendingRequests_.end())
     {
         emit writeLog("无法识别收到的请求ID"+ QString::number(EchoRequestID));
         testStats.failureCount++;
@@ -137,9 +137,9 @@ void BenchmarkWorker::ReadAndUpdateStats()
         {
             if (EchoRequestID==requestID)
             {
-                timer->stop();
+                timeoutTimer_ ->stop();
             }
-            testStats.RTTSumMs+=(getCurrentMSec()-requestSendTime.find(EchoRequestID)->second);
+            testStats.RTTSumMs+=(getCurrentMSec()-pendingRequests_.find(EchoRequestID)->second);
             testStats.successCount++;
             testStats.averageRttMs=testStats.RTTSumMs/testStats.successCount;
         }

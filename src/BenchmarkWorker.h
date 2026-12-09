@@ -60,12 +60,12 @@ private:
     BenchmarkConfig cfg_;
     qint64 requestID=-1;// 保证从0开始
 
-    std::unordered_map<int,qint64> requestSendTime;
+    std::unordered_map<int,qint64> pendingRequests_;
     std::vector<bool> requestIDExpire={false};
 
     qint64 getCurrentMSec();
 
-    QTimer* timer;
+    QTimer* timeoutTimer_ ;
     QTimer* timerToCountQPS;
     bool connected=false;
     BenchmarkStats testStats;
