@@ -263,7 +263,7 @@ void MainWindow::setupConnections()
             this, &MainWindow::appendLog);
 
     // 压测连接服务器失败处理
-    connect(worker_, &QTcpSocket::errorOccurred, 
+    connect(worker_, &BenchmarkWorker::errorOccurred, 
               this, &MainWindow::appendLog);
 
 }

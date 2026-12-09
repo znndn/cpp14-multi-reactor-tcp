@@ -2,54 +2,90 @@
 #include <QObject>
 #include <QString>
 #include <QTimer>
+#include <QtEndian>
 #include <QDateTime>
 #include <QRandomGenerator>
 
 BenchmarkWorker::BenchmarkWorker(QObject *parent): QObject(parent){};
 
-void BenchmarkWorker::start(const BenchmarkConfig & cfg)
+void BenchmarkWorker::initialize()
 {
-    // TODO 实现多 QTcpSocket 的异步并发请求及每条连接的轮次管理。
-    // TODO 使用 QElapsedTimer 统计 RTT，并报告成功数、失败数、QPS 和平均 RTT。
     socket_=new QTcpSocket(this); 
     timer=new QTimer(this);
+    timerToCountQPS=new QTimer(this);
 
-    cfg_=cfg;
-
-    if (cfg.payloadBytes%4!=0 || cfg.payloadBytes<=0) 
+    if (cfg_.payloadBytes%4!=0 || cfg_.payloadBytes<8) 
     {
         emit writeLog("传输字节数不合法");
         return;
     }
-    else if (cfg.connectionCount<=0 || cfg.roundsPerConnection<=0)
+    else if (cfg_.connectionCount<=0 || cfg_.roundsPerConnection<=0)
     {
         emit writeLog("连接设置不合法");
         return;
     }
-    randomBytes(testMsg, cfg.payloadBytes);
+
+    randomBytes(testPayload, cfg_.payloadBytes);
 
     connect(socket_, &QTcpSocket::errorOccurred, 
         this, [this](QAbstractSocket::SocketError) 
         {
                 emit errorOccurred(socket_->errorString());
         });
+    connect(socket_, &QTcpSocket::connected, this,[this]()
+    {
+        connected=true;
+    });
+    connect(socket_, &QTcpSocket::readyRead,
+            this, &BenchmarkWorker::ReadAndUpdateStats);
+    connect(timer,&QTimer::timeout,this,[this]()
+    {
+        requestIDExpire[requestID]=true;
+    });
+}
+
+void BenchmarkWorker::start(const BenchmarkConfig & cfg)
+{
+    cfg_=cfg;
+
+    initialize();
 
     socket_->connectToHost(cfg_.host, cfg_.port);
-
-    for (int i=0;i<cfg.roundsPerConnection;i++)
+    QTimer::singleShot(5000, this, [this]() 
     {
-        qint64 result=socket_->write(testMsg);
-        if (result==-1)
+        if (connected==false)
         {
-            failureCount++;
-            
+            emit writeLog("连接服务器超时");
+            return;
         }
-        else 
+    });
+
+    if (connected)
+    {
+        for (int i=0;i<cfg.roundsPerConnection;i++)
         {
-            successCount++;
+            requestID++;
+            QByteArray testMsg;
             
+            qint64 requestIDBigEndian = qToBigEndian(requestID);
+            testMsg.append(reinterpret_cast<const char*>(&requestIDBigEndian), sizeof(requestIDBigEndian));
+            testMsg.append(testPayload, sizeof(testPayload));
+
+            qint64 result=socket_->write(testMsg);
+            requestSendTime[requestID]= getCurrentMSec();
+
+            if (result==-1)
+            {
+                testStats.failureCount++;
+                requestIDExpire[requestID]=true;
+            }
+            else 
+            {
+                timer->start(3000);
+            }
         }
     }
+
 }
 
 void BenchmarkWorker::stop()
@@ -60,14 +96,19 @@ void BenchmarkWorker::stop()
 // size 单位字节,输入一定要是4的倍数，可以从前端实现并保证这点
 void BenchmarkWorker::randomBytes(QByteArray& msg, qsizetype size) 
 {
-    if (size <= 0)  return;
+    if (size < 8)  return;
     QByteArray data(size, Qt::Uninitialized);
+
+    qsizetype wordCount = (size-8) / sizeof(quint32);
     
     QRandomGenerator::global()->fillRange
     (
         reinterpret_cast<quint32 *>(data.data()),
-        size
+        wordCount
     ); 
+
+    msg=data;
+
     return;
 }
 
@@ -76,4 +117,31 @@ qint64 BenchmarkWorker::getCurrentMSec()
     return QDateTime::currentMSecsSinceEpoch();
 }
 
-
+void BenchmarkWorker::ReadAndUpdateStats()
+{
+    // TODO 接收 Raw 数据或按 Frame 协议处理接收缓冲区中的粘包、半包及非法帧。
+    QByteArray inputContent = socket_->readAll();
+    const quint32 EchoRequestID = qFromBigEndian<quint32>(inputContent.constData());
+    if (requestSendTime.find(EchoRequestID)==requestSendTime.end())
+    {
+        emit writeLog("无法识别收到的请求ID"+ QString::number(EchoRequestID));
+        testStats.failureCount++;
+    }
+    else
+    {
+        if (requestIDExpire[EchoRequestID]==true)
+        {
+            return;
+        }
+        else 
+        {
+            if (EchoRequestID==requestID)
+            {
+                timer->stop();
+            }
+            testStats.RTTSumMs+=(getCurrentMSec()-requestSendTime.find(EchoRequestID)->second);
+            testStats.successCount++;
+            testStats.averageRttMs=testStats.RTTSumMs/testStats.successCount;
+        }
+    }
+}

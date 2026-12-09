@@ -27,6 +27,7 @@ struct BenchmarkStats
     quint64 failureCount = 0;
     double qps = 0.0;          // 每秒成功完成的请求数。
     double averageRttMs = 0.0; // 成功请求的平均往返时间，单位为毫秒。
+    double RTTSumMs=0.0;
 };
 
 Q_DECLARE_METATYPE(BenchmarkConfig)
@@ -40,32 +41,34 @@ class BenchmarkWorker : public QObject
 public:
     explicit BenchmarkWorker(QObject *parent = nullptr);
     static void randomBytes(QByteArray& msg, qsizetype size); 
-    
-signals:
-    void writeLog(QString msg);
 
 public slots:
     void start(const BenchmarkConfig &config);
-    void stop();
 
 signals:
+    void writeLog(QString msg);
     void runningChanged(bool running);
     void statsUpdated(const BenchmarkStats &stats);
     void finished(const BenchmarkStats &stats);
     void errorOccurred(const QString &message);
 
 private:
-    QTcpSocket* socket_=nullptr;
-    QByteArray testMsg;
-    BenchmarkConfig cfg_;
+    void initialize();
 
-    uint64_t successCount=0;
-    uint64_t failureCount=0;
-    uint32_t QPS=0;
-    double_t RTT_sum=0;
+    QTcpSocket* socket_=nullptr;
+    QByteArray testPayload;
+    BenchmarkConfig cfg_;
+    qint64 requestID=-1;// 保证从0开始
+
+    std::unordered_map<int,qint64> requestSendTime;
+    std::vector<bool> requestIDExpire={false};
 
     qint64 getCurrentMSec();
 
     QTimer* timer;
+    QTimer* timerToCountQPS;
+    bool connected=false;
+    BenchmarkStats testStats;
 
+    void ReadAndUpdateStats();
 };
