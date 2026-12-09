@@ -1,6 +1,8 @@
 #include "BenchmarkWorker.h"
 #include <QObject>
 #include <QString>
+#include <QTimer>
+#include <QDateTime>
 #include <QRandomGenerator>
 
 BenchmarkWorker::BenchmarkWorker(QObject *parent): QObject(parent){};
@@ -10,6 +12,8 @@ void BenchmarkWorker::start(const BenchmarkConfig & cfg)
     // TODO 实现多 QTcpSocket 的异步并发请求及每条连接的轮次管理。
     // TODO 使用 QElapsedTimer 统计 RTT，并报告成功数、失败数、QPS 和平均 RTT。
     socket_=new QTcpSocket(this); 
+    timer=new QTimer(this);
+
     cfg_=cfg;
 
     if (cfg.payloadBytes%4!=0 || cfg.payloadBytes<=0) 
@@ -40,6 +44,11 @@ void BenchmarkWorker::start(const BenchmarkConfig & cfg)
             failureCount++;
             
         }
+        else 
+        {
+            successCount++;
+            
+        }
     }
 }
 
@@ -61,3 +70,10 @@ void BenchmarkWorker::randomBytes(QByteArray& msg, qsizetype size)
     ); 
     return;
 }
+
+qint64 BenchmarkWorker::getCurrentMSec()
+{
+    return QDateTime::currentMSecsSinceEpoch();
+}
+
+

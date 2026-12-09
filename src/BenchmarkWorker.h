@@ -5,7 +5,10 @@
 #include <QMetaType>
 #include <QObject>
 #include <QString>
+#include <QDebug>
 #include <QTcpSocket>
+
+class QTimer; 
 
 struct BenchmarkConfig
 {
@@ -60,4 +63,9 @@ private:
     uint64_t failureCount=0;
     uint32_t QPS=0;
     double_t RTT_sum=0;
+
+    qint64 getCurrentMSec();
+
+    QTimer* timer;
+
 };
