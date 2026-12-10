@@ -1,6 +1,7 @@
 #include "MainWindow.h"
 
 #include "BenchmarkWorker.h"
+#include "BenchmarkManager.h"
 #include "ProtocolCodec.h"
 #include "HexCodec.h"
 
@@ -274,6 +275,12 @@ void MainWindow::setupConnections()
         emit startBenchmark(config);
     });
 
+    // 压测停止按钮，注意槽需要是bool类型的传入参数，和信号的参数一致
+    connect(stopButton_, &QPushButton::clicked, this, [this]()
+    {
+        emit stopBenchmark();
+    });
+
     // 压测工作线程写日志的功能
     connect(manager_,&BenchmarkManager::writeLog,
             this, &MainWindow::appendLog);
@@ -281,6 +288,10 @@ void MainWindow::setupConnections()
     // 压测连接服务器失败处理
     connect(manager_, &BenchmarkManager::errorOccurred, 
               this, &MainWindow::appendLog);
+
+    // 压测结束数据上传
+    connect(manager_,&BenchmarkManager::updateStats,
+        this,&MainWindow::updateBenchmarkStats);
 
 }
 

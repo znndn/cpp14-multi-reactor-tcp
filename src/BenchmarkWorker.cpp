@@ -28,6 +28,8 @@ BenchmarkWorker::BenchmarkWorker(QObject *parent): QObject(parent)
             {
                 it = pendingRequests_.erase(it);
                 testStats.failureCount++;
+                requestOnTheWay--;
+                if (requestOnTheWay<64) emit OKtoSend();
             }
             else 
             {
@@ -41,9 +43,7 @@ BenchmarkWorker::BenchmarkWorker(QObject *parent): QObject(parent)
         }
     });
 
-    connect(this,&BenchmarkWorker::writeLog,manager_,&BenchmarkManager::writeLog);
-
-
+}
 void BenchmarkWorker::start(const BenchmarkConfig & cfg)
 {
     cfg_=cfg;
@@ -108,32 +108,48 @@ void BenchmarkWorker::doTest()
     emit writeLog("已连接，开始测试");
     
     BenchmarkReceiveBuffer_.clear();
-    for (int i=0;i<cfg_.roundsPerConnection;i++)
+
+    auto conn = std::make_shared<QMetaObject::Connection>();
+    *conn = connect(this, &BenchmarkWorker::OKtoSend, this, [this, conn]() 
     {
-        if (wantToStop) break;
+        SendOnce();
+    });
 
-        requestID++;
-        QByteArray testMsg;
-        
-        qint64 requestIDBigEndian = qToBigEndian(requestID);
-        testMsg.append(reinterpret_cast<const char*>(&requestIDBigEndian), sizeof(requestIDBigEndian));
-        testMsg.append(testPayload);
+    int firstPatch=64>cfg_.connectionCount?cfg_.connectionCount:64;
+    for (int i=0;i<firstPatch;i++)
+    {
+        SendOnce();
+    }
+}
 
-        qint64 result=socket_->write(testMsg);
-        if (result==-1)
+void BenchmarkWorker::SendOnce()
+{
+    requestID++;
+    messageSent++;
+    if (messageSent>cfg_.connectionCount) 
+    {
+        stop();
+        return;
+    }
+    QByteArray testMsg;
+    
+    qint64 requestIDBigEndian = qToBigEndian(requestID);
+    testMsg.append(reinterpret_cast<const char*>(&requestIDBigEndian), sizeof(requestIDBigEndian));
+    testMsg.append(testPayload);
+
+    qint64 result=socket_->write(testMsg);
+    if (result==-1)
+    {
+        testStats.failureCount++;
+    }
+    else 
+    {
+        pendingRequests_[requestID] = getCurrentMSec();
+        if (timeoutTimer_->isActive()==false)
         {
-            testStats.failureCount++;
-        }
-        else 
-        {
-            pendingRequests_[requestID] = getCurrentMSec();
-            if (timeoutTimer_->isActive()==false)
-            {
-                timeoutTimer_->start();
-            }
+            timeoutTimer_->start();
         }
     }
-    stop();
 }
 
 void BenchmarkWorker::stop()
@@ -142,18 +158,13 @@ void BenchmarkWorker::stop()
     wantToStop=true;
     QTimer::singleShot(requestTimeoutMs, this, [this]() 
     {
+        testStats.failureCount+=pendingRequests_.size();
+        emit updateStats(testStats);
+
         timeoutTimer_->stop();
         timerToCountQPS_->stop();
         socket_->close();
         BenchmarkReceiveBuffer_.clear();
-
-        emit writeLog("已停止");
-        emit writeLog("总请求数："+QString::number(requestID+1));
-        emit writeLog("成功请求数："+QString::number(testStats.successCount));
-        emit writeLog("失败请求数："+QString::number((testStats.failureCount)));
-        emit writeLog("QPS："+QString::number((testStats.qps)));
-        emit writeLog("平均RTT："+QString::number((testStats.averageRttMs))+" ms");
-
         requestID=0;
         testStats = {};
     });
@@ -230,6 +241,8 @@ void BenchmarkWorker::handleCompleteMsg(QByteArray& msg)
     testStats.RTTSumMs += getCurrentMSec() - it->second;
     pendingRequests_.erase(it);
     testStats.successCount++;
+    requestOnTheWay--;
+    if (requestOnTheWay<64) emit OKtoSend();
     testStats.averageRttMs = testStats.RTTSumMs / testStats.successCount;
 
     if (pendingRequests_.empty())

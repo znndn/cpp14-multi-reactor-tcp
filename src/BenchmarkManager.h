@@ -2,29 +2,37 @@
 #pragma once
 
 #include <QObject>
-#include <QString>
-#include <QTimer>
-#include <QtEndian>
-#include <QDateTime>
-#include <QRandomGenerator>
-#include <QElapsedTimer>
+#include <vector>
+
 #include "BenchmarkWorker.h"
 
-class BenchmarkWorker;
 
-class BenchmarkManager: public QObject
+class BenchmarkManager : public QObject
 {
-    public:
-    BenchmarkManager();
-    void start();
+    Q_OBJECT
+
+public:
+    explicit BenchmarkManager(QObject* parent = nullptr);
+
+public slots:
+    void start(const BenchmarkConfig& cfg);
     void stop();
-    void startManaging(BenchmarkConfig cfg);
+    void OneWorkerFinished(const BenchmarkStats& stats);
 
-    signals:
-    void writeLog(QString msg);
-    void errorOccurred(QString msg);
+signals:
+    void writeLog(const QString& msg);
+    void errorOccurred(const QString& msg);
+    void updateStats(const BenchmarkStats& stats);
 
-    private:
+private:
     BenchmarkConfig cfg_;
+
+    std::vector<BenchmarkWorker*> workers_;
+
+    BenchmarkStats totalStats_;
+
+    int finishedWorkerCount_ = 0;
+
+    
 
 };

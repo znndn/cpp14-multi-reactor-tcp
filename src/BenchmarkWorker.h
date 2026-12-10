@@ -1,7 +1,6 @@
 #pragma once
 
 #include "ProtocolCodec.h"
-#include "BenchmarkManager.h"
 
 #include <QMetaType>
 #include <QObject>
@@ -37,8 +36,8 @@ struct BenchmarkStats
 Q_DECLARE_METATYPE(BenchmarkConfig)
 Q_DECLARE_METATYPE(BenchmarkStats)
 
-
-class BenchmarkWorker: QObject
+// worker不应知道manager的存在，单向管理，manager用connect转发日志
+class BenchmarkWorker: public QObject
 {
     Q_OBJECT
 
@@ -52,17 +51,22 @@ public slots:
 
 signals:
     void writeLog(QString msg);
+    void OKtoSend();
     void runningChanged(bool running);
     void statsUpdated(const BenchmarkStats &stats);
     void finished(const BenchmarkStats &stats);
     void errorOccurred(const QString &message);
+    void updateStats(BenchmarkStats stats);
 
 private:
     void initialize();
     void doTest();
+    void SendOnce();
     bool bufferHasCompleteMsg(QByteArray& completeMsg);
 
     QTcpSocket* socket_=nullptr;
+    int requestOnTheWay=0;
+    int messageSent=0;
 
     QByteArray testPayload;
     BenchmarkConfig cfg_;
@@ -86,5 +90,5 @@ private:
     QByteArray BenchmarkReceiveBuffer_;
     // TCP保证按照请求顺序接收报文到buffer
 
-    BenchmarkManager* manager_;
+
 };

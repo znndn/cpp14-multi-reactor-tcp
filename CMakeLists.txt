@@ -20,6 +20,7 @@ qt_add_executable(cpp14-tcp-qt-client WIN32
     src/TcpSession.cpp
     src/BenchmarkWorker.h
     src/BenchmarkWorker.cpp
+    src/BenchmarkManager.cpp
 )
 
 target_compile_options(cpp14-tcp-qt-client PRIVATE -Wall -Wextra)
