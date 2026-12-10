@@ -104,6 +104,8 @@ void BenchmarkWorker::start(const BenchmarkConfig & cfg)
 
 void BenchmarkWorker::doTest()
 {
+    emit writeLog("已连接，开始测试");
+    
     BenchmarkReceiveBuffer_.clear();
     for (int i=0;i<cfg_.roundsPerConnection;i++)
     {

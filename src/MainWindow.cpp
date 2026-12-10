@@ -46,11 +46,13 @@ MainWindow::MainWindow(QWidget *parent)
     // 它表示当窗口有额外的垂直空间时，日志区域可以获得额外空间。
     // 其他三个区域没有指定伸缩因子，默认是 0。
 
+    createBenchmarkThread();
     updateConnectionUi(TcpSession::State::Disconnected);
     setBenchmarkRunning(false);
     updateBenchmarkStats({});
     setupConnections();
     resize(860, 620);
+   
 }
 
 QGroupBox *MainWindow::createConnectionGroup()
@@ -257,6 +259,10 @@ void MainWindow::setupConnections()
     // 链接协议错误和日志的书写
     connect(tcpsession, &TcpSession::errorOccurred,
             this, &MainWindow::appendLog);
+
+    // 压测按钮
+    connect(startButton_,&QPushButton::clicked,
+             this,&MainWindow::startBenchmark);
 
     // 压测工作线程写日志的功能
     connect(worker_,&BenchmarkWorker::writeLog,
