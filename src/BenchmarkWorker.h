@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ProtocolCodec.h"
+#include "BenchmarkManager.h"
 
 #include <QMetaType>
 #include <QObject>
@@ -32,11 +33,12 @@ struct BenchmarkStats
     double RTTSumMs=0.0;
 };
 
+
 Q_DECLARE_METATYPE(BenchmarkConfig)
 Q_DECLARE_METATYPE(BenchmarkStats)
 
 
-class BenchmarkWorker : public QObject
+class BenchmarkWorker: QObject
 {
     Q_OBJECT
 
@@ -61,6 +63,7 @@ private:
     bool bufferHasCompleteMsg(QByteArray& completeMsg);
 
     QTcpSocket* socket_=nullptr;
+
     QByteArray testPayload;
     BenchmarkConfig cfg_;
     qint64 requestID=-1;// 保证从0开始
@@ -82,4 +85,6 @@ private:
     void handleCompleteMsg(QByteArray& msg);
     QByteArray BenchmarkReceiveBuffer_;
     // TCP保证按照请求顺序接收报文到buffer
+
+    BenchmarkManager* manager_;
 };

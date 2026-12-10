@@ -41,6 +41,25 @@ BenchmarkWorker::BenchmarkWorker(QObject *parent): QObject(parent)
         }
     });
 
+    connect(this,&BenchmarkWorker::writeLog,manager_,&BenchmarkManager::writeLog);
+
+
+void BenchmarkWorker::start(const BenchmarkConfig & cfg)
+{
+    cfg_=cfg;
+
+    initialize();
+
+    socket_->connectToHost(cfg_.host, cfg_.port);
+    QTimer::singleShot(5000, this, [this]() 
+    {
+        if (connected==false)
+        {
+            emit writeLog("连接服务器超时");
+            return;
+        }
+    });
+
 }
 
 void BenchmarkWorker::initialize()
@@ -82,24 +101,6 @@ void BenchmarkWorker::initialize()
 
     connect(socket_, &QTcpSocket::connected,
             this,&BenchmarkWorker::doTest);
-}
-
-void BenchmarkWorker::start(const BenchmarkConfig & cfg)
-{
-    cfg_=cfg;
-
-    initialize();
-
-    socket_->connectToHost(cfg_.host, cfg_.port);
-    QTimer::singleShot(5000, this, [this]() 
-    {
-        if (connected==false)
-        {
-            emit writeLog("连接服务器超时");
-            return;
-        }
-    });
-
 }
 
 void BenchmarkWorker::doTest()

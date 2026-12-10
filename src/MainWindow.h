@@ -2,6 +2,7 @@
 
 #include "TcpSession.h"
 #include "BenchmarkWorker.h"
+#include "BenchmarkManager.h"
 
 #include <QMainWindow>
 #include <QThread>
@@ -78,7 +79,7 @@ private:
     bool hexON=false;
 
     QThread* thread_ =nullptr;
-    BenchmarkWorker* worker_=nullptr;
+    BenchmarkManager* manager_=nullptr;
 
 signals:
     void startBenchmark(const BenchmarkConfig & cfg);

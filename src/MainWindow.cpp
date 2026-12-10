@@ -275,11 +275,11 @@ void MainWindow::setupConnections()
     });
 
     // 压测工作线程写日志的功能
-    connect(worker_,&BenchmarkWorker::writeLog,
+    connect(manager_,&BenchmarkManager::writeLog,
             this, &MainWindow::appendLog);
 
     // 压测连接服务器失败处理
-    connect(worker_, &BenchmarkWorker::errorOccurred, 
+    connect(manager_, &BenchmarkManager::errorOccurred, 
               this, &MainWindow::appendLog);
 
 }
@@ -287,17 +287,17 @@ void MainWindow::setupConnections()
 void MainWindow::createBenchmarkThread()
 {
     thread_ = new QThread(this);
-    worker_ = new BenchmarkWorker; 
-    worker_->moveToThread(thread_);
-    // 让worker管理生命周期，QThread实际仍然属于主线程mainWindow
+    manager_ = new BenchmarkManager; 
+    manager_->moveToThread(thread_);
+    // 让manager_管理生命周期，QThread实际仍然属于主线程mainWindow
     // start()才会调用工作线程，BenchmarkWorker *worker 才是移动到工作线程的对象
 
-    // 绑定BenchmarkWorker的启停
+    // 绑定BenchmarkManager的启停
     connect(this,&MainWindow::startBenchmark,
-            worker_,&BenchmarkWorker::start);
+            manager_,&BenchmarkManager::start);
     
     connect(this,&MainWindow::stopBenchmark,
-            worker_,&BenchmarkWorker::stop);
+            manager_,&BenchmarkManager::stop);
 
     thread_->start();
 }
