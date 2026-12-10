@@ -104,6 +104,8 @@ void BenchmarkWorker::start(const BenchmarkConfig & cfg)
 
 void BenchmarkWorker::doTest()
 {
+    emit writeLog("已连接，开始测试");
+    
     BenchmarkReceiveBuffer_.clear();
     for (int i=0;i<cfg_.roundsPerConnection;i++)
     {
@@ -130,6 +132,7 @@ void BenchmarkWorker::doTest()
             }
         }
     }
+    stop();
 }
 
 void BenchmarkWorker::stop()
@@ -148,7 +151,7 @@ void BenchmarkWorker::stop()
         emit writeLog("成功请求数："+QString::number(testStats.successCount));
         emit writeLog("失败请求数："+QString::number((testStats.failureCount)));
         emit writeLog("QPS："+QString::number((testStats.qps)));
-        emit writeLog("平均RTT："+QString::number((testStats.averageRttMs)));
+        emit writeLog("平均RTT："+QString::number((testStats.averageRttMs))+" ms");
 
         requestID=0;
         testStats = {};
