@@ -30,6 +30,7 @@ struct BenchmarkStats
     double qps = 0.0;          // 每秒成功完成的请求数。
     double averageRttMs = 0.0; // 成功请求的平均往返时间，单位为毫秒。
     double RTTSumMs=0.0;
+    int workerID=-1;
 };
 
 
@@ -44,6 +45,12 @@ class BenchmarkWorker: public QObject
 public:
     explicit BenchmarkWorker(QObject *parent = nullptr);
     static void randomBytes(QByteArray& msg, qsizetype size); 
+    int workerID=-1;
+    
+    const BenchmarkStats& getStats() const
+    {
+        return testStats;
+    }
 
 public slots:
     void start(const BenchmarkConfig &config);
@@ -57,6 +64,7 @@ signals:
     void finished(const BenchmarkStats &stats);
     void errorOccurred(const QString &message);
     void updateStats(BenchmarkStats stats);
+    void WorkerStopped(int workerID);
 
 private:
     void initialize();
@@ -77,7 +85,6 @@ private:
     qint64 getCurrentMSec();
 
     QTimer* timeoutTimer_ ;
-    QTimer* timerToCountQPS_;
     QElapsedTimer clock_;
 
     bool connected=false;

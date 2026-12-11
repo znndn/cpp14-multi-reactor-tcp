@@ -293,6 +293,9 @@ void MainWindow::setupConnections()
     connect(manager_,&BenchmarkManager::updateStats,
         this,&MainWindow::updateBenchmarkStats);
 
+    // 更新压测按钮 UI
+    connect(manager_, &BenchmarkManager::runningChanged,
+        this, &MainWindow::setBenchmarkRunning);
 }
 
 void MainWindow::createBenchmarkThread()
@@ -355,6 +358,7 @@ void MainWindow::setBenchmarkRunning(bool running)
     stopButton_->setEnabled(running);
 }
 
+// 更新控件UI的数据
 void MainWindow::updateBenchmarkStats(const BenchmarkStats &stats)
 {
     successLabel_->setText(tr("成功数  %1").arg(stats.successCount));

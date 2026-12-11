@@ -18,11 +18,13 @@ public slots:
     void start(const BenchmarkConfig& cfg);
     void stop();
     void OneWorkerFinished(const BenchmarkStats& stats);
+    void RecordWorkerStopped(int workerID);
 
 signals:
     void writeLog(const QString& msg);
     void errorOccurred(const QString& msg);
     void updateStats(const BenchmarkStats& stats);
+    void runningChanged(bool running);
 
 private:
     BenchmarkConfig cfg_;
@@ -33,4 +35,9 @@ private:
 
     int finishedWorkerCount_ = 0;
 
+    std::unordered_set<int> stoppedWorkers;
+
+    QTimer* statsTimer_ = nullptr;
+    QElapsedTimer clock_;
+    void refreshStats();
 };

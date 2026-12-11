@@ -39,6 +39,7 @@ BenchmarkWorker::BenchmarkWorker(QObject *parent): QObject(parent)
         if (pendingRequests_.empty())
         {
             timeoutTimer_->stop();
+            stop();
         }
     });
 
@@ -47,6 +48,8 @@ void BenchmarkWorker::start(const BenchmarkConfig & cfg)
 {
     cfg_=cfg;
 
+    testStats.workerID=workerID;
+    
     initialize();
 
     socket_->connectToHost(cfg_.host, cfg_.port);
@@ -64,14 +67,8 @@ void BenchmarkWorker::start(const BenchmarkConfig & cfg)
 void BenchmarkWorker::initialize()
 {
     socket_=new QTcpSocket(this); 
-    timerToCountQPS_=new QTimer(this);
-    timerToCountQPS_->setInterval(1000);
-    startTime=getCurrentMSec();
 
-    connect(timerToCountQPS_, &QTimer::timeout, this, [this]()
-    {
-        testStats.qps =testStats.successCount * 1000.0 /(getCurrentMSec() - startTime);
-    });
+    startTime=getCurrentMSec();
 
     if (cfg_.payloadBytes%4!=0 || cfg_.payloadBytes<8) 
     {
@@ -103,9 +100,7 @@ void BenchmarkWorker::initialize()
 }
 
 void BenchmarkWorker::doTest()
-{
-    emit writeLog("已连接，开始测试");
-    
+{    
     BenchmarkReceiveBuffer_.clear();
 
     connect(this, &BenchmarkWorker::OKtoSend, this, [this]() 
@@ -157,20 +152,19 @@ void BenchmarkWorker::SendOnce()
 
 void BenchmarkWorker::stop()
 {
-    // TODO 处理正常完成和中途停止时的资源清理及最终统计。
+
     wantToStop=true;
     testStats.qps=testStats.successCount*1000.0/(getCurrentMSec()-startTime);
+
     QTimer::singleShot(requestTimeoutMs, this, [this]() 
     {
         testStats.failureCount+=pendingRequests_.size();
         emit updateStats(testStats);
 
         timeoutTimer_->stop();
-        timerToCountQPS_->stop();
         socket_->close();
         BenchmarkReceiveBuffer_.clear();
         requestID=0;
-        testStats = {};
     });
 }
 
@@ -238,7 +232,7 @@ void BenchmarkWorker::handleCompleteMsg(QByteArray& msg)
     const auto it = pendingRequests_.find(EchoRequestID);
     if (it == pendingRequests_.end())
     {
-        emit writeLog("无法识别收到的请求ID"+ QString::number(EchoRequestID));
+        emit writeLog("无法识别收到的请求ID,ID:"+ QString::number(EchoRequestID));
         return;
     }
 
