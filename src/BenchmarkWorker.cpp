@@ -159,6 +159,7 @@ void BenchmarkWorker::stop()
 {
     // TODO 处理正常完成和中途停止时的资源清理及最终统计。
     wantToStop=true;
+    testStats.qps=testStats.successCount*1000.0/(getCurrentMSec()-startTime);
     QTimer::singleShot(requestTimeoutMs, this, [this]() 
     {
         testStats.failureCount+=pendingRequests_.size();
@@ -251,5 +252,6 @@ void BenchmarkWorker::handleCompleteMsg(QByteArray& msg)
     if (pendingRequests_.empty())
     {
         timeoutTimer_->stop();
+        stop();
     }
 }

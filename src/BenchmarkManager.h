@@ -33,6 +33,4 @@ private:
 
     int finishedWorkerCount_ = 0;
 
-    
-
 };
