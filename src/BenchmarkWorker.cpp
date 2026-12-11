@@ -28,8 +28,7 @@ BenchmarkWorker::BenchmarkWorker(QObject *parent): QObject(parent)
             {
                 it = pendingRequests_.erase(it);
                 testStats.failureCount++;
-                requestOnTheWay--;
-                if (requestOnTheWay<64) emit OKtoSend();
+                if (pendingRequests_.size()<64) emit OKtoSend();
             }
             else 
             {
@@ -109,13 +108,12 @@ void BenchmarkWorker::doTest()
     
     BenchmarkReceiveBuffer_.clear();
 
-    auto conn = std::make_shared<QMetaObject::Connection>();
-    *conn = connect(this, &BenchmarkWorker::OKtoSend, this, [this, conn]() 
+    connect(this, &BenchmarkWorker::OKtoSend, this, [this]() 
     {
         SendOnce();
     });
 
-    int firstPatch=64>cfg_.connectionCount?cfg_.connectionCount:64;
+    const int firstPatch=64>cfg_.roundsPerConnection?cfg_.roundsPerConnection:64;
     for (int i=0;i<firstPatch;i++)
     {
         SendOnce();
@@ -124,26 +122,31 @@ void BenchmarkWorker::doTest()
 
 void BenchmarkWorker::SendOnce()
 {
-    requestID++;
-    messageSent++;
-    if (messageSent>cfg_.connectionCount) 
-    {
-        stop();
-        return;
-    }
-    QByteArray testMsg;
     
+    if (wantToStop || messageSent >= cfg_.roundsPerConnection)
+        return; // 避免单个连接发送数量超出限制之后，直接调用 stop。
+
+    requestID++;
+
+    QByteArray testMsg;
     qint64 requestIDBigEndian = qToBigEndian(requestID);
-    testMsg.append(reinterpret_cast<const char*>(&requestIDBigEndian), sizeof(requestIDBigEndian));
+
+    testMsg.append
+        (reinterpret_cast<const char*>(&requestIDBigEndian), 
+        sizeof(requestIDBigEndian));
     testMsg.append(testPayload);
 
     qint64 result=socket_->write(testMsg);
-    if (result==-1)
+    if (result!=testMsg.size())
     {
         testStats.failureCount++;
+        emit writeLog("发送测试信息不完整，测试停止");
+        stop();
+        return;
     }
     else 
     {
+        messageSent++;
         pendingRequests_[requestID] = getCurrentMSec();
         if (timeoutTimer_->isActive()==false)
         {
@@ -241,8 +244,8 @@ void BenchmarkWorker::handleCompleteMsg(QByteArray& msg)
     testStats.RTTSumMs += getCurrentMSec() - it->second;
     pendingRequests_.erase(it);
     testStats.successCount++;
-    requestOnTheWay--;
-    if (requestOnTheWay<64) emit OKtoSend();
+
+    if (pendingRequests_.size()<64) emit OKtoSend();
     testStats.averageRttMs = testStats.RTTSumMs / testStats.successCount;
 
     if (pendingRequests_.empty())

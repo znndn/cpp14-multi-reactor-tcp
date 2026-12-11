@@ -65,7 +65,6 @@ private:
     bool bufferHasCompleteMsg(QByteArray& completeMsg);
 
     QTcpSocket* socket_=nullptr;
-    int requestOnTheWay=0;
     int messageSent=0;
 
     QByteArray testPayload;

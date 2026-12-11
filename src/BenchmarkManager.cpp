@@ -1,6 +1,4 @@
 
-#pragma once
-
 #include <QObject>
 #include <QString>
 #include <QTimer>
@@ -12,7 +10,7 @@
 
 BenchmarkManager::BenchmarkManager(QObject*)
 {
-    
+
 }
 
 void BenchmarkManager::start(const BenchmarkConfig& cfg)
