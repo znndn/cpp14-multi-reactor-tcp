@@ -42,6 +42,8 @@ void BenchmarkWorker::start(const BenchmarkConfig & cfg)
 
     connect(timeoutTimer_, &QTimer::timeout, this, [this]()
     {
+        if (finished_==true) return;
+
         const qint64 now = getCurrentMSec();
         for (auto it = pendingRequests_.begin(); it != pendingRequests_.end();)
         {
@@ -120,6 +122,8 @@ bool BenchmarkWorker::initialize()
 
 void BenchmarkWorker::doTest()
 {    
+    if (finished_) return;
+
     BenchmarkReceiveBuffer_.clear();
 
     connect(this, &BenchmarkWorker::OKtoSend, this, [this]() 
@@ -172,59 +176,53 @@ void BenchmarkWorker::SendOnce()
 
 void BenchmarkWorker::stop()
 {
-    if (messageSent>=cfg_.roundsPerConnection)
+    if (finished_) return;
+
+    if (pendingRequests_.empty())
     {
         stopWithoutWaiting();
         return;
     }
 
-    if (connected==false) return;
+    if (wantToStop) return;
 
-    wantToStop=true;
-    // 停止新发送
-    testStats.qps=testStats.successCount*1000.0/(getCurrentMSec()-startTime);
+    wantToStop = true;
 
-    QTimer::singleShot(requestTimeoutMs, this, [this]() 
+    QTimer::singleShot(requestTimeoutMs, this, [this]()
     {
-        testStats.failureCount+=pendingRequests_.size();
-        emit updateStats(testStats);
-
-        testStats={};
-        cfg_={};
-        messageSent=0;
-        maxInFlight=-1;
-        connected=false;
-
-        timeoutTimer_->stop();
-        socket_->close();
-        BenchmarkReceiveBuffer_.clear();
-        pendingRequests_.clear();
-        timedOutRequestIds_.clear();
-        requestID=-1;
+        stopWithoutWaiting();
     });
 }
 
 void BenchmarkWorker::stopWithoutWaiting()
 {
-    if (connected==false) return;
-    wantToStop=true;
-    testStats.qps=testStats.successCount*1000.0/(getCurrentMSec()-startTime);
+    if (finished_) return;
 
-    testStats.failureCount+=pendingRequests_.size();
-    emit updateStats(testStats);
+    finished_ = true;
+    wantToStop = true;
+    connected = false;
 
-    testStats={};
-    cfg_={};
-    messageSent=0;
-    maxInFlight=-1;
-    connected=false;
+    const qint64 elapsed = getCurrentMSec() - startTime;
+
+    if (elapsed > 0)
+    {
+        testStats.qps = testStats.successCount * 1000.0 / elapsed;
+    }
+
+    testStats.failureCount += pendingRequests_.size();
 
     timeoutTimer_->stop();
-    socket_->close();
-    BenchmarkReceiveBuffer_.clear();
+
+    if (socket_)
+    {
+        socket_->abort();
+    }
+
     pendingRequests_.clear();
+    BenchmarkReceiveBuffer_.clear();
     timedOutRequestIds_.clear();
-    requestID=-1;
+
+    emit updateStats(testStats);
 }
 
 // size 单位字节,输入一定要是4的倍数，可以从前端实现并保证这点
@@ -254,12 +252,14 @@ qint64 BenchmarkWorker::getCurrentMSec()
 
 void BenchmarkWorker::ReadAndUpdateStats()
 {
-    // TODO 接收 Raw 数据或按 Frame 协议处理接收缓冲区中的粘包、半包及非法帧。
+    if (finished_) return;
+    // 总是在等待3秒完成后才修改finish，因此如果finish为真则不能再接收数据
+
     QByteArray inputContent = socket_->readAll();
 
     BenchmarkReceiveBuffer_.append(inputContent);
 
-    while(true)
+    while(!finished_)
     {
         QByteArray completeMsg;
         bool result=bufferHasCompleteMsg(completeMsg);

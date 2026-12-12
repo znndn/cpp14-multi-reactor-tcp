@@ -92,7 +92,9 @@ private:
     QTimer* timeoutTimer_ ;
     QElapsedTimer clock_;
 
-    bool connected=false;
+    bool connected=false; // 主要管理是否连接服务器
+    bool finished_=false; // 管理当前woker运行状态
+
     bool wantToStop=false;
     BenchmarkStats testStats;
 

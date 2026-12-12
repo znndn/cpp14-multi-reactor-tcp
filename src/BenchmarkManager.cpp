@@ -137,13 +137,14 @@ void BenchmarkManager::OneWorkerFinished(const BenchmarkStats &stats)
             .arg(totalStats_.averageRttMs, 0, 'f', 2)
         );
 
-        for (auto it=workers_.begin();it!=workers_.end();)
+        for (auto* worker : workers_)
         {
-            delete *it;
-            *it = nullptr;
-            workers_.erase(it);
+            worker->deleteLater();
+        // deleteLater() 不会立即销毁 Worker，而是将销毁操作交给所属线程的事件循环处理。
         }
+
         workers_.clear();
+
         finishedWorkerCount_=0;
         stoppedWorkers.clear();
         running_=false;
