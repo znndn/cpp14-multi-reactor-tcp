@@ -7,7 +7,7 @@
 #include <QRandomGenerator>
 #include <QElapsedTimer>
 
-constexpr qint64 maxInFlightBytes = 0.1 * 1024 * 1024;
+constexpr qint64 maxInFlightBytes = 1 * 1024 * 1024;
 
 namespace
 {
@@ -30,7 +30,7 @@ void BenchmarkWorker::start(const BenchmarkConfig & cfg)
 
     maxInFlight = std::min
     (512,
-     std::max(1, static_cast<int>(maxInFlightBytes / (cfg_.payloadBytes + 8)))
+     std::max(1, static_cast<int>(maxInFlightBytes / (cfg_.payloadBytes + 8)/cfg_.connectionCount))
     );
     // 为了防止单次发送的报文体积过大，导致固定的512位置滑动窗口出现积压，
     // 需要结合实际发生的报文体积来考虑滑动窗口的大小。
