@@ -74,6 +74,7 @@ private:
 
     QTcpSocket* socket_=nullptr;
     int messageSent=0;
+    int maxInFlight=-1;
 
     QByteArray testPayload;
     BenchmarkConfig cfg_;

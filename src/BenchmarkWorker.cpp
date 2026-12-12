@@ -7,6 +7,8 @@
 #include <QRandomGenerator>
 #include <QElapsedTimer>
 
+constexpr qint64 maxInFlightBytes = 4 * 1024 * 1024;
+
 namespace
 {
     constexpr int requestTimeoutMs = 3000;  // 连接服务器和信息发送后的超时时长
@@ -19,6 +21,20 @@ BenchmarkWorker::BenchmarkWorker(QObject *parent): QObject(parent)
     timeoutTimer_->setInterval(timeoutCheckIntervalMs);
     clock_.start();
 
+}
+void BenchmarkWorker::start(const BenchmarkConfig & cfg)
+{
+    cfg_=cfg;
+
+    testStats.workerID=workerID;
+
+    maxInFlight = std::min
+    (64,
+     std::max(1, static_cast<int>(maxInFlightBytes / (cfg_.payloadBytes + 8)))
+    );
+    // 为了防止单次发送的报文体积过大，导致固定的64位置滑动窗口出现积压，
+    // 需要结合实际发生的报文体积来考虑滑动窗口的大小。
+
     connect(timeoutTimer_, &QTimer::timeout, this, [this]()
     {
         const qint64 now = getCurrentMSec();
@@ -28,7 +44,7 @@ BenchmarkWorker::BenchmarkWorker(QObject *parent): QObject(parent)
             {
                 it = pendingRequests_.erase(it);
                 testStats.failureCount++;
-                if (pendingRequests_.size()<64) emit OKtoSend();
+                if (pendingRequests_.size()<maxInFlight) emit OKtoSend();
             }
             else 
             {
@@ -42,13 +58,6 @@ BenchmarkWorker::BenchmarkWorker(QObject *parent): QObject(parent)
             stop();
         }
     });
-
-}
-void BenchmarkWorker::start(const BenchmarkConfig & cfg)
-{
-    cfg_=cfg;
-
-    testStats.workerID=workerID;
     
     initialize();
 
@@ -108,7 +117,7 @@ void BenchmarkWorker::doTest()
         SendOnce();
     });
 
-    const int firstPatch=64>cfg_.roundsPerConnection?cfg_.roundsPerConnection:64;
+    const int firstPatch=maxInFlight>cfg_.roundsPerConnection?cfg_.roundsPerConnection:maxInFlight;
     for (int i=0;i<firstPatch;i++)
     {
         SendOnce();
@@ -240,7 +249,7 @@ void BenchmarkWorker::handleCompleteMsg(QByteArray& msg)
     pendingRequests_.erase(it);
     testStats.successCount++;
 
-    if (pendingRequests_.size()<64) emit OKtoSend();
+    if (pendingRequests_.size()<maxInFlight) emit OKtoSend();
     testStats.averageRttMs = testStats.RTTSumMs / testStats.successCount;
 
     if (pendingRequests_.empty())
