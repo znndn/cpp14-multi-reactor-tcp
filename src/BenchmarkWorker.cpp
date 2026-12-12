@@ -7,7 +7,7 @@
 #include <QRandomGenerator>
 #include <QElapsedTimer>
 
-constexpr qint64 maxInFlightBytes = 4 * 1024 * 1024;
+constexpr qint64 maxInFlightBytes = 0.1 * 1024 * 1024;
 
 namespace
 {
@@ -29,11 +29,16 @@ void BenchmarkWorker::start(const BenchmarkConfig & cfg)
     testStats.workerID=workerID;
 
     maxInFlight = std::min
-    (64,
+    (512,
      std::max(1, static_cast<int>(maxInFlightBytes / (cfg_.payloadBytes + 8)))
     );
-    // 为了防止单次发送的报文体积过大，导致固定的64位置滑动窗口出现积压，
+    // 为了防止单次发送的报文体积过大，导致固定的512位置滑动窗口出现积压，
     // 需要结合实际发生的报文体积来考虑滑动窗口的大小。
+
+    if (workerID==1)
+    {
+        emit writeLog(" 最大在途报文数："+QString::number(maxInFlight));
+    }
 
     connect(timeoutTimer_, &QTimer::timeout, this, [this]()
     {
@@ -42,6 +47,7 @@ void BenchmarkWorker::start(const BenchmarkConfig & cfg)
         {
             if (now - it->second >= requestTimeoutMs)
             {
+                timedOutRequestIds_.insert(it->first);
                 it = pendingRequests_.erase(it);
                 testStats.failureCount++;
                 if (pendingRequests_.size()<maxInFlight) emit OKtoSend();
@@ -118,6 +124,7 @@ void BenchmarkWorker::doTest()
     });
 
     const int firstPatch=maxInFlight>cfg_.roundsPerConnection?cfg_.roundsPerConnection:maxInFlight;
+    
     for (int i=0;i<firstPatch;i++)
     {
         SendOnce();
@@ -161,8 +168,16 @@ void BenchmarkWorker::SendOnce()
 
 void BenchmarkWorker::stop()
 {
+    if (messageSent>=cfg_.roundsPerConnection)
+    {
+        stopWithoutWaiting();
+        return;
+    }
+
+    if (connected==false) return;
 
     wantToStop=true;
+    // 停止新发送
     testStats.qps=testStats.successCount*1000.0/(getCurrentMSec()-startTime);
 
     QTimer::singleShot(requestTimeoutMs, this, [this]() 
@@ -170,11 +185,42 @@ void BenchmarkWorker::stop()
         testStats.failureCount+=pendingRequests_.size();
         emit updateStats(testStats);
 
+        testStats={};
+        cfg_={};
+        messageSent=0;
+        maxInFlight=-1;
+        connected=false;
+
         timeoutTimer_->stop();
         socket_->close();
         BenchmarkReceiveBuffer_.clear();
-        requestID=0;
+        pendingRequests_.clear();
+        timedOutRequestIds_.clear();
+        requestID=-1;
     });
+}
+
+void BenchmarkWorker::stopWithoutWaiting()
+{
+    if (connected==false) return;
+    wantToStop=true;
+    testStats.qps=testStats.successCount*1000.0/(getCurrentMSec()-startTime);
+
+    testStats.failureCount+=pendingRequests_.size();
+    emit updateStats(testStats);
+
+    testStats={};
+    cfg_={};
+    messageSent=0;
+    maxInFlight=-1;
+    connected=false;
+
+    timeoutTimer_->stop();
+    socket_->close();
+    BenchmarkReceiveBuffer_.clear();
+    pendingRequests_.clear();
+    timedOutRequestIds_.clear();
+    requestID=-1;
 }
 
 // size 单位字节,输入一定要是4的倍数，可以从前端实现并保证这点
@@ -241,7 +287,14 @@ void BenchmarkWorker::handleCompleteMsg(QByteArray& msg)
     const auto it = pendingRequests_.find(EchoRequestID);
     if (it == pendingRequests_.end())
     {
-        emit writeLog("无法识别收到的请求ID,ID:"+ QString::number(EchoRequestID));
+        if (timedOutRequestIds_.find(EchoRequestID)==timedOutRequestIds_.end())
+        {
+            emit writeLog("无法识别收到的请求ID,ID:"+ QString::number(EchoRequestID));
+        }
+        else
+        {
+            emit writeLog("接收到超时请求，ID："+QString::number(EchoRequestID));
+        }
         return;
     }
 
@@ -255,6 +308,12 @@ void BenchmarkWorker::handleCompleteMsg(QByteArray& msg)
     if (pendingRequests_.empty())
     {
         timeoutTimer_->stop();
+        if (messageSent>=cfg_.roundsPerConnection)
+        // 没有尚未接受的信息，无须等待
+        {
+            stopWithoutWaiting();
+            return;
+        }
         stop();
     }
 }

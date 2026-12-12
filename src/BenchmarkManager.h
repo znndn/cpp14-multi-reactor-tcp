@@ -40,4 +40,5 @@ private:
     QTimer* statsTimer_ = nullptr;
     QElapsedTimer clock_;
     void refreshStats();
+    bool running_=false;
 };

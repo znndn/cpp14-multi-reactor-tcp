@@ -71,6 +71,7 @@ private:
     void doTest();
     void SendOnce();
     bool bufferHasCompleteMsg(QByteArray& completeMsg);
+    void stopWithoutWaiting();
 
     QTcpSocket* socket_=nullptr;
     int messageSent=0;
@@ -82,6 +83,9 @@ private:
     qint64 startTime;
 
     std::unordered_map<qint64, qint64> pendingRequests_;
+
+    std::unordered_set<qint64> timedOutRequestIds_;
+    // 记录超时的id，而非仅仅是从pendingrequest中移除
 
     qint64 getCurrentMSec();
 
@@ -96,6 +100,4 @@ private:
     void handleCompleteMsg(QByteArray& msg);
     QByteArray BenchmarkReceiveBuffer_;
     // TCP保证按照请求顺序接收报文到buffer
-
-
 };

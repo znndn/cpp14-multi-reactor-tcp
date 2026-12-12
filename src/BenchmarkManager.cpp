@@ -12,8 +12,13 @@ BenchmarkManager::BenchmarkManager(QObject*){};
 
 void BenchmarkManager::start(const BenchmarkConfig& cfg)
 { 
+    if (running_)
+        return;
+
     cfg_ = cfg;
     totalStats_={};
+    running_=true;
+
     emit runningChanged(true);
 
     emit writeLog("开始测试");
@@ -57,11 +62,11 @@ void BenchmarkManager::start(const BenchmarkConfig& cfg)
 }
 
 void BenchmarkManager::stop()
+// 适用于主动点击停止按钮的状况
 {
     for (auto* worker : workers_)
     {
         worker->stop();
-        delete worker;
     }
 }
 
@@ -105,12 +110,14 @@ void BenchmarkManager::OneWorkerFinished(const BenchmarkStats &stats)
     totalStats_.successCount += stats.successCount;
     totalStats_.failureCount += stats.failureCount;
     totalStats_.RTTSumMs += stats.RTTSumMs;
-    totalStats_.qps += stats.qps;
 
     finishedWorkerCount_++;
 
     if (finishedWorkerCount_ == cfg_.connectionCount)
     {
+        qint64 elapsed = clock_.elapsed();
+        totalStats_.qps = totalStats_.successCount * 1000.0 / elapsed;
+        
         statsTimer_->stop();
         emit runningChanged(false);
 
@@ -129,6 +136,17 @@ void BenchmarkManager::OneWorkerFinished(const BenchmarkStats &stats)
             .arg(totalStats_.qps, 0, 'f', 2)
             .arg(totalStats_.averageRttMs, 0, 'f', 2)
         );
+
+        for (auto it=workers_.begin();it!=workers_.end();)
+        {
+            delete *it;
+            *it = nullptr;
+            workers_.erase(it);
+        }
+        workers_.clear();
+        finishedWorkerCount_=0;
+        stoppedWorkers.clear();
+        running_=false;
     }
 }
 
