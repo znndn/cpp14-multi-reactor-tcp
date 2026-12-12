@@ -67,7 +67,7 @@ signals:
     void WorkerStopped(int workerID);
 
 private:
-    void initialize();
+    bool initialize();
     void doTest();
     void SendOnce();
     bool bufferHasCompleteMsg(QByteArray& completeMsg);

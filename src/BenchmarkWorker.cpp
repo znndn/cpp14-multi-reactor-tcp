@@ -65,7 +65,7 @@ void BenchmarkWorker::start(const BenchmarkConfig & cfg)
         }
     });
     
-    initialize();
+    if (initialize()==false) return;
 
     socket_->connectToHost(cfg_.host, cfg_.port);
     QTimer::singleShot(5000, this, [this]() 
@@ -73,13 +73,15 @@ void BenchmarkWorker::start(const BenchmarkConfig & cfg)
         if (connected==false)
         {
             emit writeLog("连接服务器超时");
+            socket_->abort();
+            stopWithoutWaiting();
             return;
         }
     });
 
 }
 
-void BenchmarkWorker::initialize()
+bool BenchmarkWorker::initialize()
 {
     socket_=new QTcpSocket(this); 
 
@@ -88,12 +90,12 @@ void BenchmarkWorker::initialize()
     if (cfg_.payloadBytes%4!=0 || cfg_.payloadBytes<8) 
     {
         emit writeLog("传输字节数不合法");
-        return;
+        return false;
     }
     else if (cfg_.connectionCount<=0 || cfg_.roundsPerConnection<=0)
     {
         emit writeLog("连接设置不合法");
-        return;
+        return false;
     }
 
     randomBytes(testPayload, cfg_.payloadBytes);
@@ -112,6 +114,8 @@ void BenchmarkWorker::initialize()
 
     connect(socket_, &QTcpSocket::connected,
             this,&BenchmarkWorker::doTest);
+
+    return true;
 }
 
 void BenchmarkWorker::doTest()
@@ -308,12 +312,6 @@ void BenchmarkWorker::handleCompleteMsg(QByteArray& msg)
     if (pendingRequests_.empty())
     {
         timeoutTimer_->stop();
-        if (messageSent>=cfg_.roundsPerConnection)
-        // 没有尚未接受的信息，无须等待
-        {
-            stopWithoutWaiting();
-            return;
-        }
         stop();
     }
 }

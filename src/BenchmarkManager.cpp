@@ -117,7 +117,7 @@ void BenchmarkManager::OneWorkerFinished(const BenchmarkStats &stats)
     {
         qint64 elapsed = clock_.elapsed();
         totalStats_.qps = totalStats_.successCount * 1000.0 / elapsed;
-        
+
         statsTimer_->stop();
         emit runningChanged(false);
 
