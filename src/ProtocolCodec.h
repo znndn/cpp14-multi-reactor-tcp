@@ -10,6 +10,7 @@ namespace ProtocolCodec
 {
 
     enum class Mode { Raw, Frame };
+    // NotFrame 仅为本地标记，线上只接受 Echo、Ping、Stats。
     enum class Command : quint8 { Echo = 0x01, Ping = 0x02, Stats = 0x03, NotFrame = 0x04};
     enum class DecodeStatus { Complete, NeedMoreData, Invalid };
 
@@ -23,8 +24,8 @@ namespace ProtocolCodec
     // 不支持的命令或超限的载荷返回空字节数组。
     QByteArray encodeFrame(Command command, const QByteArray &payload);
 
-    // 只识别输入开头的一帧。仅 Complete 时写出命令、载荷及该帧占用的总字节数。
-    // 残帧返回 NeedMoreData，非法长度或未知命令返回 Invalid。
+    // 仅 Complete 时写出命令和载荷。残帧返回 NeedMoreData。
+    // Invalid 时，frameBytes 为可跳过的完整帧长度，0 表示长度非法、边界未知。
     DecodeStatus decodeFrame(QByteArrayView input, Command &command, QByteArray &payload,
                              qsizetype &frameBytes);
 

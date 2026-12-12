@@ -9,11 +9,16 @@
 #include <QTcpSocket>
 #include <QElapsedTimer>
 #include <unordered_map>
+#include <unordered_set>
 
 class QTimer; 
 
 struct BenchmarkConfig
 {
+    static constexpr int kMinPayloadBytes = 8;
+    static constexpr int kPayloadStep = 4;
+    static constexpr int kMaxPayloadBytes = ProtocolCodec::kMaxPayloadBytes / kPayloadStep * kPayloadStep;
+
     QString host = QStringLiteral("127.0.0.1");
     quint16 port = 8080;
     ProtocolCodec::Mode mode = ProtocolCodec::Mode::Raw;
@@ -21,6 +26,8 @@ struct BenchmarkConfig
     int connectionCount = 8;
     int roundsPerConnection = 100;
     int payloadBytes = 64;
+
+    QString validationError() const;
 };
 
 struct BenchmarkStats
@@ -31,6 +38,11 @@ struct BenchmarkStats
     double averageRttMs = 0.0; // 成功请求的平均往返时间，单位为毫秒。
     double RTTSumMs=0.0;
     int workerID=-1;
+
+    void updateQps(qint64 elapsedNs)
+    {
+        qps = elapsedNs > 0 ? successCount * 1'000'000'000.0 / elapsedNs : 0.0;
+    }
 };
 
 
@@ -80,14 +92,12 @@ private:
     QByteArray testPayload;
     BenchmarkConfig cfg_;
     qint64 requestID=-1;// 保证从0开始
-    qint64 startTime;
 
+    // Request ID -> 发送时刻（纳秒）
     std::unordered_map<qint64, qint64> pendingRequests_;
 
     std::unordered_set<qint64> timedOutRequestIds_;
     // 记录超时的id，而非仅仅是从pendingrequest中移除
-
-    qint64 getCurrentMSec();
 
     QTimer* timeoutTimer_ ;
     QElapsedTimer clock_;

@@ -25,6 +25,7 @@ public:
     }
     void changeMode(int modeIndex)
     {
+        const auto oldMode = mode_;
         switch (modeIndex)
         {
         case(0):
@@ -37,6 +38,8 @@ public:
             emit errorOccurred("选择了无法识别的传输模式");
             break;
         }
+        if (mode_ != oldMode)
+            receiveBuffer_.clear();
     }
 
 signals:

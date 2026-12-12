@@ -11,22 +11,40 @@ constexpr qint64 maxInFlightBytes = 1 * 1024 * 1024;
 
 namespace
 {
-    constexpr int requestTimeoutMs = 3000;  // 连接服务器和信息发送后的超时时长
+    constexpr int requestTimeoutMs = 3000;
+    constexpr qint64 requestTimeoutNs = requestTimeoutMs * 1'000'000LL;
     constexpr int timeoutCheckIntervalMs = 100; // 每隔100ms检查是否过期
+}
+
+QString BenchmarkConfig::validationError() const
+{
+    if (host.trimmed().isEmpty() || port == 0)
+        return QStringLiteral("服务器地址不能为空，端口不能为 0");
+    if (connectionCount <= 0 || roundsPerConnection <= 0)
+        return QStringLiteral("并发连接数和单连接轮数必须大于 0");
+    if (payloadBytes < kMinPayloadBytes || payloadBytes > kMaxPayloadBytes || payloadBytes % kPayloadStep != 0)
+        return QStringLiteral("载荷大小须在 %1 到 %2 字节之间，且为 %3 的倍数")
+            .arg(kMinPayloadBytes).arg(kMaxPayloadBytes).arg(kPayloadStep);
+    return {};
 }
 
 BenchmarkWorker::BenchmarkWorker(QObject *parent): QObject(parent)
 {
     timeoutTimer_ = new QTimer(this);
     timeoutTimer_->setInterval(timeoutCheckIntervalMs);
-    clock_.start();
-
 }
 void BenchmarkWorker::start(const BenchmarkConfig & cfg)
 {
+    clock_.start();
     cfg_=cfg;
 
     testStats.workerID=workerID;
+
+    if (!initialize())
+    {
+        stopWithoutWaiting();
+        return;
+    }
 
     maxInFlight = std::min
     (512,
@@ -44,10 +62,10 @@ void BenchmarkWorker::start(const BenchmarkConfig & cfg)
     {
         if (finished_==true) return;
 
-        const qint64 now = getCurrentMSec();
+        const qint64 nowNs = clock_.nsecsElapsed();
         for (auto it = pendingRequests_.begin(); it != pendingRequests_.end();)
         {
-            if (now - it->second >= requestTimeoutMs)
+            if (nowNs - it->second >= requestTimeoutNs)
             {
                 timedOutRequestIds_.insert(it->first);
                 it = pendingRequests_.erase(it);
@@ -67,12 +85,10 @@ void BenchmarkWorker::start(const BenchmarkConfig & cfg)
         }
     });
     
-    if (initialize()==false) return;
-
     socket_->connectToHost(cfg_.host, cfg_.port);
     QTimer::singleShot(5000, this, [this]() 
     {
-        if (connected==false)
+        if (!finished_ && !connected)
         {
             emit writeLog("连接服务器超时");
             socket_->abort();
@@ -85,21 +101,14 @@ void BenchmarkWorker::start(const BenchmarkConfig & cfg)
 
 bool BenchmarkWorker::initialize()
 {
-    socket_=new QTcpSocket(this); 
-
-    startTime=getCurrentMSec();
-
-    if (cfg_.payloadBytes%4!=0 || cfg_.payloadBytes<8) 
+    const QString error = cfg_.validationError();
+    if (!error.isEmpty())
     {
-        emit writeLog("传输字节数不合法");
-        return false;
-    }
-    else if (cfg_.connectionCount<=0 || cfg_.roundsPerConnection<=0)
-    {
-        emit writeLog("连接设置不合法");
+        emit writeLog(error);
         return false;
     }
 
+    socket_=new QTcpSocket(this);
     randomBytes(testPayload, cfg_.payloadBytes);
 
     connect(socket_, &QTcpSocket::errorOccurred, 
@@ -166,7 +175,7 @@ void BenchmarkWorker::SendOnce()
     else 
     {
         messageSent++;
-        pendingRequests_[requestID] = getCurrentMSec();
+        pendingRequests_[requestID] = clock_.nsecsElapsed();
         if (timeoutTimer_->isActive()==false)
         {
             timeoutTimer_->start();
@@ -202,12 +211,7 @@ void BenchmarkWorker::stopWithoutWaiting()
     wantToStop = true;
     connected = false;
 
-    const qint64 elapsed = getCurrentMSec() - startTime;
-
-    if (elapsed > 0)
-    {
-        testStats.qps = testStats.successCount * 1000.0 / elapsed;
-    }
+    testStats.updateQps(clock_.nsecsElapsed());
 
     testStats.failureCount += pendingRequests_.size();
 
@@ -243,11 +247,6 @@ void BenchmarkWorker::randomBytes(QByteArray& msg, qsizetype size)
     msg=data;
 
     return;
-}
-
-qint64 BenchmarkWorker::getCurrentMSec()
-{
-    return clock_.elapsed();
 }
 
 void BenchmarkWorker::ReadAndUpdateStats()
@@ -302,7 +301,7 @@ void BenchmarkWorker::handleCompleteMsg(QByteArray& msg)
         return;
     }
 
-    testStats.RTTSumMs += getCurrentMSec() - it->second;
+    testStats.RTTSumMs += (clock_.nsecsElapsed() - it->second) / 1'000'000.0;
     pendingRequests_.erase(it);
     testStats.successCount++;
 

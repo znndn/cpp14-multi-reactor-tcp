@@ -156,7 +156,7 @@ void TcpSession::onConnected()
 
 void TcpSession::onDisconnected()
 {
-    // TODO 处理断开后的状态、心跳和本次连接的数据。
+    receiveBuffer_.clear();
     state_=State::Disconnected;
     emit stateChanged(state_);
     emit writeLog("已成功断开连接");
@@ -201,8 +201,7 @@ void TcpSession::onReadyRead()
                 case(ProtocolCodec::Command::Stats):  signal_type="stats"; break;
                 default:
                     emit errorOccurred("使用frame接收时出错");
-                    receiveBuffer_.clear();
-                    break;
+                    continue;
                 }
                 
                 if (hexON)
@@ -216,9 +215,16 @@ void TcpSession::onReadyRead()
             }
             else if (result==ProtocolCodec::DecodeStatus::Invalid)
             {
-                emit errorOccurred("使用frame接收时出错");
+                if (frameBytes > 0)
+                {
+                    receiveBuffer_.remove(0, frameBytes);
+                    emit errorOccurred("收到未知命令，已丢弃该帧");
+                    continue;
+                }
                 receiveBuffer_.clear();
-                break;
+                socket_->abort();
+                emit errorOccurred("帧长度非法，已断开连接，请重新连接");
+                return;
             }
             else
             {

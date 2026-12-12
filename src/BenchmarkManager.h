@@ -17,6 +17,7 @@ public:
 public slots:
     void start(const BenchmarkConfig& cfg);
     void stop();
+    void shutdown();
     void OneWorkerFinished(const BenchmarkStats& stats);
     void RecordWorkerStopped(int workerID);
 
@@ -41,4 +42,5 @@ private:
     QElapsedTimer clock_;
     void refreshStats();
     bool running_=false;
+    bool shuttingDown_ = false;
 };

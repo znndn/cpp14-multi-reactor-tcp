@@ -56,6 +56,13 @@ MainWindow::MainWindow(QWidget *parent)
    
 }
 
+MainWindow::~MainWindow()
+{
+    // 退出请求在压测线程处理，收尾和 quit() 都不依赖主线程继续分发事件。
+    QMetaObject::invokeMethod(manager_, &BenchmarkManager::shutdown, Qt::QueuedConnection);
+    thread_->wait();
+}
+
 QGroupBox *MainWindow::createConnectionGroup()
 {
     auto *group = new QGroupBox(tr("连接"));
@@ -160,7 +167,8 @@ QGroupBox *MainWindow::createBenchmarkGroup()
     roundsPerConnection_->setRange(1, std::numeric_limits<int>::max());
     roundsPerConnection_->setValue(defaults.roundsPerConnection);
     payloadSize_ = new QSpinBox(group);
-    payloadSize_->setRange(0, static_cast<int>(ProtocolCodec::kMaxPayloadBytes));
+    payloadSize_->setRange(BenchmarkConfig::kMinPayloadBytes, BenchmarkConfig::kMaxPayloadBytes);
+    payloadSize_->setSingleStep(BenchmarkConfig::kPayloadStep);
     payloadSize_->setValue(defaults.payloadBytes);
     startButton_ = new QPushButton(tr("开始压测"), group);
     stopButton_ = new QPushButton(tr("停止压测"), group);
@@ -303,8 +311,8 @@ void MainWindow::createBenchmarkThread()
     thread_ = new QThread(this);
     manager_ = new BenchmarkManager; 
     manager_->moveToThread(thread_);
-    // 让manager_管理生命周期，QThread实际仍然属于主线程mainWindow
-    // start()才会调用工作线程，BenchmarkWorker *worker 才是移动到工作线程的对象
+    // Manager 和它创建的 Worker 都在压测线程中销毁。
+    connect(thread_, &QThread::finished, manager_, &QObject::deleteLater);
 
     // 绑定BenchmarkManager的启停
     connect(this,&MainWindow::startBenchmark,
@@ -364,7 +372,7 @@ void MainWindow::updateBenchmarkStats(const BenchmarkStats &stats)
     successLabel_->setText(tr("成功数  %1").arg(stats.successCount));
     failureLabel_->setText(tr("失败数  %1").arg(stats.failureCount));
     qpsLabel_->setText(tr("QPS  %1").arg(stats.qps, 0, 'f', 2));
-    rttLabel_->setText(tr("平均 RTT  %1 ms").arg(stats.averageRttMs, 0, 'f', 2));
+    rttLabel_->setText(tr("平均 RTT  %1 ms").arg(stats.averageRttMs, 0, 'f', 3));
 }
 
 

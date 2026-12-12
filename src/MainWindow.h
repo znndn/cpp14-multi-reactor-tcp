@@ -25,6 +25,7 @@ class MainWindow : public QMainWindow
 public:
     explicit MainWindow(QWidget *parent = nullptr);
     // qwidget指针指向可能的父窗口
+    ~MainWindow() override;
     void changeHexState();
 
 

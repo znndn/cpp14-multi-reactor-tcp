@@ -2,6 +2,7 @@
 #include <QObject>
 #include <QString>
 #include <QTimer>
+#include <QThread>
 #include <QtEndian>
 #include <QDateTime>
 #include <QRandomGenerator>
@@ -12,12 +13,29 @@ BenchmarkManager::BenchmarkManager(QObject*){};
 
 void BenchmarkManager::start(const BenchmarkConfig& cfg)
 { 
-    if (running_)
+    if (running_ || shuttingDown_)
         return;
+
+    const QString error = cfg.validationError();
+    if (!error.isEmpty())
+    {
+        emit errorOccurred(error);
+        return;
+    }
 
     cfg_ = cfg;
     totalStats_={};
     running_=true;
+
+    // Worker 初始化失败时可能同步上报完成，须先准备好计时器。
+    clock_.start();
+    if (statsTimer_ == nullptr)
+    {
+        statsTimer_ = new QTimer(this);
+        connect(statsTimer_, &QTimer::timeout,
+                this, &BenchmarkManager::refreshStats);
+    }
+    statsTimer_->start(500);
 
     emit runningChanged(true);
 
@@ -47,27 +65,26 @@ void BenchmarkManager::start(const BenchmarkConfig& cfg)
 
         worker->start(cfg);
     }
-
-    clock_.start();
-
-    if (statsTimer_ == nullptr)
-    {
-        statsTimer_ = new QTimer(this);
-
-        connect(statsTimer_, &QTimer::timeout,
-                this, &BenchmarkManager::refreshStats);
-    }
-
-    statsTimer_->start(500);
 }
 
 void BenchmarkManager::stop()
 // 适用于主动点击停止按钮的状况
 {
-    for (auto* worker : workers_)
+    // stop() 可能同步触发最后一次完成通知，清空 workers_。对象由 deleteLater() 延迟销毁。
+    const auto workers = workers_;
+    for (auto* worker : workers)
     {
         worker->stop();
     }
+}
+
+void BenchmarkManager::shutdown()
+{
+    shuttingDown_ = true;
+    if (running_)
+        stop(); // 有在途请求时，保留事件循环，等最后一个 Worker 收尾。
+    else
+        thread()->quit();
 }
 
 void BenchmarkManager::refreshStats()
@@ -89,12 +106,7 @@ void BenchmarkManager::refreshStats()
             stats.RTTSumMs / stats.successCount;
     }
 
-    qint64 elapsed = clock_.elapsed();
-
-    if (elapsed > 0)
-    {
-        stats.qps = stats.successCount * 1000.0 / elapsed;
-    }
+    stats.updateQps(clock_.nsecsElapsed());
 
     emit updateStats(stats);
 }
@@ -115,11 +127,9 @@ void BenchmarkManager::OneWorkerFinished(const BenchmarkStats &stats)
 
     if (finishedWorkerCount_ == cfg_.connectionCount)
     {
-        qint64 elapsed = clock_.elapsed();
-        totalStats_.qps = totalStats_.successCount * 1000.0 / elapsed;
+        totalStats_.updateQps(clock_.nsecsElapsed());
 
         statsTimer_->stop();
-        emit runningChanged(false);
 
         if (totalStats_.successCount != 0)
         {
@@ -134,7 +144,7 @@ void BenchmarkManager::OneWorkerFinished(const BenchmarkStats &stats)
             .arg(totalStats_.successCount)
             .arg(totalStats_.failureCount)
             .arg(totalStats_.qps, 0, 'f', 2)
-            .arg(totalStats_.averageRttMs, 0, 'f', 2)
+            .arg(totalStats_.averageRttMs, 0, 'f', 3)
         );
 
         for (auto* worker : workers_)
@@ -148,6 +158,9 @@ void BenchmarkManager::OneWorkerFinished(const BenchmarkStats &stats)
         finishedWorkerCount_=0;
         stoppedWorkers.clear();
         running_=false;
+        emit runningChanged(false);
+        if (shuttingDown_)
+            thread()->quit();
     }
 }
 
