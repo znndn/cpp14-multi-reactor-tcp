@@ -7,7 +7,7 @@
 #include <QRandomGenerator>
 #include <QElapsedTimer>
 
-constexpr qint64 maxInFlightBytes = 1 * 1024 * 1024;
+constexpr qint64 maxInFlightBytes = 0.8 * 1024 * 1024;
 
 namespace
 {
